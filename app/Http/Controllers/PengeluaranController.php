@@ -29,7 +29,7 @@ class PengeluaranController extends Controller
             $judul = ['Tanggal', 'Kategori', 'Sumber Dana', 'Dibayar Dari', 'Uraian', 'Penerima', 'Petugas', 'Jumlah', 'Jumlah Dibatalkan', 'Alasan Batal'];
 
             return Excel::unduh("pengeluaran-{$dari}-{$sampai}", $judul, $query->with('petugas')->orderBy('tanggal')->orderBy('id')->get()->map(fn (Pengeluaran $p) => [
-                $p->tanggal, $p->kategori, $p->sumber_dana, Kas::TEMPAT[$p->metode], $p->uraian, $p->penerima, $p->petugas->name,
+                $p->tanggal, $p->kategori, $p->sumber_dana, Kas::TEMPAT[Kas::tempat($p->metode, $p->sumber_dana)], $p->uraian, $p->penerima, $p->petugas->name,
                 $p->dibatalkan_at ? 0 : $p->jumlah, $p->dibatalkan_at ? $p->jumlah : 0, $p->alasan_batal,
             ]));
         }
@@ -49,7 +49,7 @@ class PengeluaranController extends Controller
             'tanggal' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
             'kategori' => ['required', Rule::in(Pengeluaran::KATEGORI)],
             'sumber_dana' => ['required', Rule::in(Pengeluaran::SUMBER_DANA)],
-            'metode' => ['required', Rule::in(array_keys(Kas::TEMPAT))],
+            'metode' => ['required', Rule::in(array_keys(Kas::METODE))],
             'uraian' => 'required|string|max:255',
             'penerima' => 'nullable|string|max:255',
             'jumlah' => 'required|integer|between:1,4000000000',

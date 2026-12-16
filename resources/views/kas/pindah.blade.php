@@ -5,7 +5,7 @@
         <form class="kartu" method="post" action="{{ route('kas.pindah') }}">
             @csrf
             <h2>Catat setor atau tarik</h2>
-            <p class="redup">Memindahkan uang antara kas tunai dan bank. Total saldo tidak berubah.</p>
+            <p class="redup">Memindahkan uang antara kas tunai dan bank. Total saldo tidak berubah. Dana BOS memakai Rekening BOS, dana lain memakai Rekening Komite.</p>
             <div class="grid">
                 <x-input name="tanggal" label="Tanggal" type="date" :value="today()->toDateString()" max="{{ today()->toDateString() }}" required />
                 <x-select name="arah" label="Jenis" :options="\App\Models\PindahKas::ARAH" />
@@ -20,7 +20,7 @@
         <thead><tr><th>Tanggal</th><th>Jenis</th><th>Sumber dana</th><th>Petugas</th><th class="angka">Jumlah</th><th></th></tr></thead>
         <tbody>
         @forelse ($daftar as $p)
-            <tr><td>{{ $p->tanggal->translatedFormat('d M Y') }}</td><td>{{ \App\Models\PindahKas::ARAH[$p->arah] }}<br><small class="redup">{{ $p->keterangan }}</small></td><td>{{ $p->sumber_dana }}</td><td>{{ $p->petugas->name }}</td><td class="angka">@rupiah($p->jumlah)</td>
+            <tr><td>{{ $p->tanggal->translatedFormat('d M Y') }}</td><td>{{ \App\Models\PindahKas::ARAH[$p->arah] }}<br><small class="redup">{{ $p->keterangan }}</small></td><td>{{ $p->sumber_dana }}<br><small class="redup">{{ \App\Support\Kas::TEMPAT[\App\Support\Kas::tempat('transfer', $p->sumber_dana)] }}</small></td><td>{{ $p->petugas->name }}</td><td class="angka">@rupiah($p->jumlah)</td>
                 <td>
                     @if ($p->dibatalkan_at)
                         <span class="lencana awas">Dibatalkan: {{ $p->alasan_batal }}</span>

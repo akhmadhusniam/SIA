@@ -309,7 +309,7 @@ class ModulLanjutanTest extends TestCase
         $this->get(route('kas.index'))->assertOk()->assertSee('Pembayaran siswa (2 transaksi)')->assertSee('Dobel')
             ->assertViewHas('mutasi', fn ($m) => $m->count() === 3 && $m->last()->saldo === 920000);
         $this->get(route('kas.index', ['sumber' => 'BOS']))->assertViewHas('mutasi', fn ($m) => $m->count() === 1 && $m->last()->saldo === 600000);
-        $this->get(route('dashboard'))->assertViewHas('kas', fn ($k) => $k->sum('akhir') === 920000);
+        $this->get(route('dashboard'))->assertViewHas('kas', ['tunai' => -80000, 'bos' => 1000000, 'komite' => 0]);
         $this->get(route('kas.index', ['ekspor' => 1]))->assertOk()->assertDownload();
     }
 
@@ -344,12 +344,18 @@ class ModulLanjutanTest extends TestCase
             ->assertViewHas('mutasi', fn ($m) => $m->count() === $jumlah && $m->last()->saldo === $akhir);
         $saldo([], 3, 1030000);
         $saldo(['tempat' => 'tunai'], 4, 360000);
-        $saldo(['tempat' => 'transfer', 'sumber' => 'BOS'], 2, 650000);
+        $saldo(['tempat' => 'bos'], 2, 650000);
+        $saldo(['tempat' => 'komite'], 1, 20000);
+        // Dana lain di bank ikut rekening komite, tidak pernah ke rekening BOS.
+        $this->post(route('kas.store'), [...$dasar, 'sumber_dana' => 'Lainnya', 'uraian' => 'Hibah', 'jumlah' => 3000, 'metode' => 'transfer'])->assertSessionHasNoErrors();
+        $saldo(['tempat' => 'bos'], 2, 650000);
+        $saldo(['tempat' => 'komite'], 2, 23000);
+        $this->get(route('kas.index'))->assertViewHas('perTempat', ['tunai' => 360000, 'bos' => 650000, 'komite' => 23000]);
         $this->get(route('kas.index', ['tempat' => 'tunai', 'ekspor' => 1]))->assertOk()->assertDownload();
 
         // Bulan berikutnya dibuka dengan saldo yang sudah dipindah.
         $this->travelTo('2026-11-03 08:00');
         $this->get(route('kas.index', ['tempat' => 'tunai']))->assertViewHas('saldoAwal', 360000);
-        $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1030000);
+        $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1033000);
     }
 }

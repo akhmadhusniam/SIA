@@ -10,9 +10,14 @@
         <button class="lunak" name="ekspor" value="1">Ekspor Excel</button>
     </form>
     <section class="kartu"><h2>Saldo {{ $awal->translatedFormat('F Y') }}</h2>
+        <dl class="ringkas">
+            @foreach (\App\Support\Kas::TEMPAT as $kode => $label)
+                <div><dt>{{ $label }}</dt><dd>@rupiah($perTempat[$kode])</dd></div>
+            @endforeach
+        </dl>
         <div class="gulir"><table>
             <thead><tr><th>Sumber dana</th><th class="angka">Saldo awal</th><th class="angka">Masuk</th><th class="angka">Keluar</th><th class="angka">Saldo akhir</th>
-                @foreach (\App\Support\Kas::TEMPAT as $label)
+                @foreach (\App\Support\Kas::METODE as $label)
                     <th class="angka">{{ $label }}</th>
                 @endforeach
             </tr></thead>
@@ -29,7 +34,8 @@
             </tbody>
             <tfoot><tr><th>Total</th><th class="angka">@rupiah($ringkasan->sum('awal'))</th><th class="angka">@rupiah($ringkasan->sum('masuk'))</th><th class="angka">@rupiah($ringkasan->sum('keluar'))</th><th class="angka">@rupiah($ringkasan->sum('akhir'))</th><th class="angka">@rupiah($ringkasan->sum('tunai'))</th><th class="angka">@rupiah($ringkasan->sum('transfer'))</th></tr></tfoot>
         </table></div>
-        <p class="redup">Kas tunai dan Bank adalah rincian saldo akhir. Pembayaran siswa otomatis masuk ke {{ \App\Support\Kas::DANA_SISWA }}: yang tunai ke kas tunai, yang transfer ke bank.</p>
+        <p class="redup">Kas tunai dan Bank adalah rincian saldo akhir. Pembayaran siswa otomatis masuk ke {{ \App\Support\Kas::DANA_SISWA }}: yang tunai ke kas tunai, yang transfer ke bank.
+            Uang BOS di bank ada di Rekening BOS; SPP/Komite dan Lainnya di Rekening Komite.</p>
     </section>
     @if ($admin)
         <form class="kartu layar" method="post" action="{{ route('kas.store') }}">
@@ -39,7 +45,7 @@
             <div class="grid">
                 <x-input name="tanggal" label="Tanggal" type="date" :value="today()->toDateString()" max="{{ today()->toDateString() }}" required />
                 <x-select name="sumber_dana" label="Sumber dana" :options="$sumberDana" />
-                <x-select name="metode" label="Diterima di" :options="\App\Support\Kas::TEMPAT" />
+                <x-select name="metode" label="Diterima di" :options="\App\Support\Kas::METODE" />
                 <x-input name="uraian" label="Uraian" placeholder="Saldo awal" required maxlength="255" />
                 <x-input name="jumlah" label="Jumlah (Rp)" type="number" min="1" required />
             </div>
@@ -52,7 +58,7 @@
             <tbody>
             <tr><td></td><td>Saldo awal bulan</td><td></td><td></td><td></td><td class="angka">@rupiah($saldoAwal)</td><td class="layar"></td></tr>
             @foreach ($mutasi as $m)
-                <tr><td>{{ $m->tanggal->translatedFormat('d M Y') }}</td><td>{{ $m->uraian }}</td><td>{{ $m->sumber_dana }}<br><small class="redup">{{ \App\Support\Kas::TEMPAT[$m->metode] }}</small></td>
+                <tr><td>{{ $m->tanggal->translatedFormat('d M Y') }}</td><td>{{ $m->uraian }}</td><td>{{ $m->sumber_dana }}<br><small class="redup">{{ \App\Support\Kas::TEMPAT[$m->tempat] }}</small></td>
                     <td class="angka">@if ($m->masuk > 0) @rupiah($m->masuk) @endif</td><td class="angka">@if ($m->keluar > 0) @rupiah($m->keluar) @endif</td><td class="angka">@rupiah($m->saldo)</td>
                     <td class="layar">
                         @if ($m->jenis === 'pindah')

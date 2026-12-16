@@ -24,7 +24,7 @@
             <div><dt>Pembayaran siswa bulan ini</dt><dd>@rupiah($pemasukan)</dd></div>
             <div><dt>Pengeluaran bulan ini</dt><dd>@rupiah($pengeluaran)</dd></div>
             @foreach (\App\Support\Kas::TEMPAT as $kode => $label)
-                <div><dt><a href="{{ route('kas.index', ['tempat' => $kode]) }}">Saldo {{ Str::lcfirst($label) }}</a></dt><dd>@rupiah($kas->sum($kode))</dd></div>
+                <div><dt><a href="{{ route('kas.index', ['tempat' => $kode]) }}">Saldo {{ Str::lcfirst($label) }}</a></dt><dd>@rupiah($kas[$kode])</dd></div>
             @endforeach
             <div><dt>Tunggakan lewat jatuh tempo</dt><dd>@rupiah($tunggakan)</dd></div>
         </dl>

@@ -57,11 +57,13 @@ Akta dan kartu keluarga disimpan di `storage/app/private/ppdb` dan ikut terhapus
 
 ## Buku kas
 
-Saldo dihitung per sumber dana dan per tempat (kas tunai atau bank) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai
+Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening Komite) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai
 memakai, catat saldo awal tiap sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan: satu catatan untuk
 uang tunai, satu untuk uang di bank.
 
 Uang yang disetor ke bank atau ditarik dari bank dicatat di Buku Kas > Setor/tarik bank, bukan sebagai penerimaan atau pengeluaran.
+
+Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di Rekening Komite. Aturannya di `app/Support/Kas.php`.
 
 ## Akhir semester dan akhir tahun
 

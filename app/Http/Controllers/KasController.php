@@ -26,7 +26,7 @@ class KasController extends Controller
 
         // Setor dan tarik hanya berarti untuk satu tempat; pada gabungan keduanya saling meniadakan.
         $query = Kas::mutasi()->when($sumber, fn ($q) => $q->where('sumber_dana', $sumber))
-            ->when($tempat, fn ($q) => $q->where('metode', $tempat), fn ($q) => $q->where('jenis', '<>', 'pindah'));
+            ->when($tempat, fn ($q) => $q->where('tempat', $tempat), fn ($q) => $q->where('jenis', '<>', 'pindah'));
         $saldoAwal = $saldo = (int) (clone $query)->where('tanggal', '<', $rentang[0])->sum(DB::raw('masuk - keluar'));
         $mutasi = $query->whereBetween('tanggal', $rentang)
             ->orderBy('tanggal')->orderBy('urutan')->orderBy('id')->get()
@@ -38,13 +38,14 @@ class KasController extends Controller
         if ($request->boolean('ekspor')) {
             return Excel::unduh("buku-kas-{$awal->format('Y-m')}", ['Tanggal', 'Uraian', 'Sumber Dana', 'Tempat', 'Masuk', 'Keluar', 'Saldo'], [
                 [$awal, 'Saldo awal bulan', $sumber ?? 'Semua', Kas::TEMPAT[$tempat] ?? 'Semua', 0, 0, $saldoAwal],
-                ...$mutasi->map(fn ($m) => [$m->tanggal, $m->uraian, $m->sumber_dana, Kas::TEMPAT[$m->metode], (int) $m->masuk, (int) $m->keluar, $m->saldo]),
+                ...$mutasi->map(fn ($m) => [$m->tanggal, $m->uraian, $m->sumber_dana, Kas::TEMPAT[$m->tempat], (int) $m->masuk, (int) $m->keluar, $m->saldo]),
             ]);
         }
 
         return view('kas.index', [
             'awal' => $awal,
-            'ringkasan' => Kas::ringkasan(...$rentang),
+            'ringkasan' => $ringkasan = Kas::ringkasan(...$rentang),
+            'perTempat' => Kas::perTempat($ringkasan),
             'saldoAwal' => $saldoAwal,
             'mutasi' => $mutasi,
             'dibatalkan' => Penerimaan::whereNotNull('dibatalkan_at')->whereBetween('tanggal', $rentang)->orderBy('tanggal')->get(),
@@ -56,7 +57,7 @@ class KasController extends Controller
         $data = $request->validate([
             'tanggal' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
             'sumber_dana' => ['required', Rule::in(Pengeluaran::SUMBER_DANA)],
-            'metode' => ['required', Rule::in(array_keys(Kas::TEMPAT))],
+            'metode' => ['required', Rule::in(array_keys(Kas::METODE))],
             'uraian' => 'required|string|max:255',
             'jumlah' => 'required|integer|between:1,4000000000',
         ]);

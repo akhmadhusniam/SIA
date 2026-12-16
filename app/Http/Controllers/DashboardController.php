@@ -44,7 +44,7 @@ class DashboardController extends Controller
                 ->whereBetween('tanggal', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])->sum('jumlah'),
             'pengeluaran' => Pengeluaran::whereNull('dibatalkan_at')
                 ->whereBetween('tanggal', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])->sum('jumlah'),
-            'saldoKas' => Kas::ringkasan(today()->toDateString(), today()->toDateString())->sum('akhir'),
+            'kas' => Kas::ringkasan(today()->toDateString(), today()->toDateString()),
             'tunggakan' => Tagihan::totalSisa(Tagihan::where('jatuh_tempo', '<', today()->toDateString())),
         ]);
     }

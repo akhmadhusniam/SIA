@@ -14,6 +14,7 @@ use App\Models\Pendaftar;
 use App\Models\Penerimaan;
 use App\Models\Pengajaran;
 use App\Models\Pengeluaran;
+use App\Models\PindahKas;
 use App\Models\Siswa;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
@@ -86,7 +87,7 @@ class ModulLanjutanTest extends TestCase
     public function test_halaman_baru_sesuai_peran(): void
     {
         $siswa = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create();
-        foreach (['absensi-guru.index', 'absensi-guru.rekap', 'ppdb.index', 'inventaris.index', 'pengeluaran.index', 'kas.index'] as $rute) {
+        foreach (['absensi-guru.index', 'absensi-guru.rekap', 'ppdb.index', 'inventaris.index', 'pengeluaran.index', 'kas.index', 'kas.pindah'] as $rute) {
             $this->actingAs($this->admin)->get(route($rute))->assertOk();
             $this->actingAs($this->kepsek)->get(route($rute))->assertOk();
             $this->actingAs($this->guruA->user)->get(route($rute))->assertForbidden();
@@ -103,6 +104,7 @@ class ModulLanjutanTest extends TestCase
         $this->put(route('absensi-guru.store'))->assertForbidden();
         $this->put(route('ppdb.buka'))->assertForbidden();
         $this->post(route('kas.store'))->assertForbidden();
+        $this->post(route('kas.pindah'))->assertForbidden();
     }
 
     public function test_logo_diganti_dihapus_dan_tampil_di_kop(): void
@@ -225,7 +227,7 @@ class ModulLanjutanTest extends TestCase
 
     public function test_pengeluaran_dibatalkan_tidak_ikut_total(): void
     {
-        $kirim = fn (int $jumlah) => $this->post(route('pengeluaran.store'), ['tanggal' => '2026-10-10', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'uraian' => "Kertas {$jumlah}", 'jumlah' => $jumlah]);
+        $kirim = fn (int $jumlah) => $this->post(route('pengeluaran.store'), ['tanggal' => '2026-10-10', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => "Kertas {$jumlah}", 'jumlah' => $jumlah]);
         $this->actingAs($this->admin);
         $kirim(50000)->assertSessionHasNoErrors();
         $kirim(70000)->assertSessionHasNoErrors();
@@ -284,11 +286,11 @@ class ModulLanjutanTest extends TestCase
             Pembayaran::create(['tagihan_id' => $tagihan->id, 'tanggal' => $tanggal, 'jumlah' => $jumlah, 'metode' => 'tunai', ...$oleh, ...$lain]);
         }
         foreach ([['SPP/Komite', 30000, []], ['BOS', 400000, []], ['BOS', 99000, $batal]] as [$sumber, $jumlah, $lain]) {
-            Pengeluaran::create(['tanggal' => '2026-10-07', 'kategori' => 'ATK', 'sumber_dana' => $sumber, 'uraian' => 'Kertas', 'jumlah' => $jumlah, ...$oleh, ...$lain]);
+            Pengeluaran::create(['tanggal' => '2026-10-07', 'kategori' => 'ATK', 'sumber_dana' => $sumber, 'metode' => 'tunai', 'uraian' => 'Kertas', 'jumlah' => $jumlah, ...$oleh, ...$lain]);
         }
 
         $this->actingAs($this->admin);
-        $terima = ['tanggal' => '2026-09-01', 'sumber_dana' => 'BOS', 'uraian' => 'Saldo awal', 'jumlah' => 1000000];
+        $terima = ['tanggal' => '2026-09-01', 'sumber_dana' => 'BOS', 'metode' => 'transfer', 'uraian' => 'Saldo awal', 'jumlah' => 1000000];
         $this->post(route('kas.store'), $terima)->assertSessionHasNoErrors();
         $this->post(route('kas.store'), [...$terima, 'tanggal' => '2026-10-16'])->assertSessionHasErrors('tanggal');
         $this->post(route('kas.store'), [...$terima, 'tanggal' => '2026-10-02', 'uraian' => 'Salah ketik'])->assertSessionHasNoErrors();
@@ -298,16 +300,56 @@ class ModulLanjutanTest extends TestCase
         $this->put(route('kas.batal', $salah), ['alasan_batal' => 'Lagi'])->assertSessionHas('gagal');
 
         $this->assertSame([
-            'BOS' => ['awal' => 1000000, 'masuk' => 0, 'keluar' => 400000, 'akhir' => 600000],
-            'SPP/Komite' => ['awal' => 100000, 'masuk' => 250000, 'keluar' => 30000, 'akhir' => 320000],
-            'Lainnya' => ['awal' => 0, 'masuk' => 0, 'keluar' => 0, 'akhir' => 0],
+            'BOS' => ['awal' => 1000000, 'masuk' => 0, 'keluar' => 400000, 'tunai' => -400000, 'transfer' => 1000000, 'akhir' => 600000],
+            'SPP/Komite' => ['awal' => 100000, 'masuk' => 250000, 'keluar' => 30000, 'tunai' => 320000, 'transfer' => 0, 'akhir' => 320000],
+            'Lainnya' => ['awal' => 0, 'masuk' => 0, 'keluar' => 0, 'tunai' => 0, 'transfer' => 0, 'akhir' => 0],
         ], Kas::ringkasan('2026-10-01', '2026-10-31')->all());
 
         // Saldo berjalan di baris terakhir harus sama dengan saldo akhir.
         $this->get(route('kas.index'))->assertOk()->assertSee('Pembayaran siswa (2 transaksi)')->assertSee('Dobel')
             ->assertViewHas('mutasi', fn ($m) => $m->count() === 3 && $m->last()->saldo === 920000);
         $this->get(route('kas.index', ['sumber' => 'BOS']))->assertViewHas('mutasi', fn ($m) => $m->count() === 1 && $m->last()->saldo === 600000);
-        $this->get(route('dashboard'))->assertViewHas('saldoKas', 920000);
+        $this->get(route('dashboard'))->assertViewHas('kas', fn ($k) => $k->sum('akhir') === 920000);
         $this->get(route('kas.index', ['ekspor' => 1]))->assertOk()->assertDownload();
+    }
+
+    public function test_setor_dan_tarik_memindahkan_saldo_tanpa_mengubah_total(): void
+    {
+        $this->actingAs($this->admin);
+        $dasar = ['tanggal' => '2026-10-02', 'sumber_dana' => 'BOS'];
+        $this->post(route('kas.store'), [...$dasar, 'uraian' => 'Saldo awal', 'jumlah' => 1000000])->assertSessionHasErrors('metode');
+        $this->post(route('kas.store'), [...$dasar, 'uraian' => 'Saldo awal', 'jumlah' => 1000000, 'metode' => 'tunai'])->assertSessionHasNoErrors();
+        $tagihan = Tagihan::create(['siswa_id' => Siswa::factory()->create()->id, 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 900000, 'jatuh_tempo' => '2026-10-10']);
+        foreach (['tunai' => 10000, 'transfer' => 20000] as $metode => $jumlah) {
+            Pembayaran::create(['tagihan_id' => $tagihan->id, 'tanggal' => '2026-10-04', 'jumlah' => $jumlah, 'metode' => $metode, 'dicatat_oleh' => $this->admin->id]);
+        }
+
+        $pindah = fn (string $arah, int $jumlah, string $tanggal) => $this->post(route('kas.pindah'), [...$dasar, 'arah' => $arah, 'jumlah' => $jumlah, 'tanggal' => $tanggal]);
+        $pindah('setor', 700000, '2026-10-05')->assertSessionHasNoErrors();
+        $pindah('tarik', 50000, '2026-10-06')->assertSessionHasNoErrors();
+        $pindah('setor', 5000, '2026-10-07')->assertSessionHasNoErrors();
+        $pindah('kirim', 1, '2026-10-07')->assertSessionHasErrors('arah');
+        $pindah('setor', 1, '2026-10-16')->assertSessionHasErrors('tanggal');
+        $salah = PindahKas::where('jumlah', 5000)->sole();
+        $this->put(route('kas.pindah.batal', $salah), ['alasan_batal' => 'Dobel'])->assertSessionHas('sukses');
+        $this->put(route('kas.pindah.batal', $salah), ['alasan_batal' => 'Lagi'])->assertSessionHas('gagal');
+        $this->get(route('kas.pindah'))->assertOk()->assertSee('Dibatalkan: Dobel');
+
+        $ringkasan = Kas::ringkasan('2026-10-01', '2026-10-31');
+        $this->assertSame(['awal' => 0, 'masuk' => 1000000, 'keluar' => 0, 'tunai' => 350000, 'transfer' => 650000, 'akhir' => 1000000], $ringkasan['BOS']);
+        $this->assertSame([10000, 20000], [$ringkasan['SPP/Komite']['tunai'], $ringkasan['SPP/Komite']['transfer']]);
+
+        // Gabungan menyembunyikan setor/tarik; per tempat menampilkannya, dan saldonya sama dengan ringkasan.
+        $saldo = fn (array $filter, int $jumlah, int $akhir) => $this->get(route('kas.index', $filter))->assertOk()
+            ->assertViewHas('mutasi', fn ($m) => $m->count() === $jumlah && $m->last()->saldo === $akhir);
+        $saldo([], 3, 1030000);
+        $saldo(['tempat' => 'tunai'], 4, 360000);
+        $saldo(['tempat' => 'transfer', 'sumber' => 'BOS'], 2, 650000);
+        $this->get(route('kas.index', ['tempat' => 'tunai', 'ekspor' => 1]))->assertOk()->assertDownload();
+
+        // Bulan berikutnya dibuka dengan saldo yang sudah dipindah.
+        $this->travelTo('2026-11-03 08:00');
+        $this->get(route('kas.index', ['tempat' => 'tunai']))->assertViewHas('saldoAwal', 360000);
+        $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1030000);
     }
 }

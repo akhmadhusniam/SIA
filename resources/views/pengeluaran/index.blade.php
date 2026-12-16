@@ -23,6 +23,7 @@
                 <x-input name="tanggal" label="Tanggal" type="date" :value="today()->toDateString()" max="{{ today()->toDateString() }}" required />
                 <x-select name="kategori" label="Kategori" :options="$pilihan(\App\Models\Pengeluaran::KATEGORI)" />
                 <x-select name="sumber_dana" label="Sumber dana" :options="$pilihan(\App\Models\Pengeluaran::SUMBER_DANA)" />
+                <x-select name="metode" label="Dibayar dari" :options="\App\Support\Kas::TEMPAT" />
                 <x-input name="uraian" label="Uraian" required maxlength="255" />
                 <x-input name="penerima" label="Penerima/toko (opsional)" maxlength="255" />
                 <x-input name="jumlah" label="Jumlah (Rp)" type="number" min="1" required />
@@ -34,7 +35,7 @@
         <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Sumber</th><th>Petugas</th><th class="angka">Jumlah</th><th></th></tr></thead>
         <tbody>
         @forelse ($pengeluaran as $p)
-            <tr><td>{{ $p->tanggal->translatedFormat('d M Y') }}</td><td>{{ $p->uraian }}<br><small class="redup">{{ $p->penerima }}</small></td><td>{{ $p->kategori }}</td><td>{{ $p->sumber_dana }}</td><td>{{ $p->petugas->name }}</td><td class="angka">@rupiah($p->jumlah)</td>
+            <tr><td>{{ $p->tanggal->translatedFormat('d M Y') }}</td><td>{{ $p->uraian }}<br><small class="redup">{{ $p->penerima }}</small></td><td>{{ $p->kategori }}</td><td>{{ $p->sumber_dana }}<br><small class="redup">{{ \App\Support\Kas::TEMPAT[$p->metode] }}</small></td><td>{{ $p->petugas->name }}</td><td class="angka">@rupiah($p->jumlah)</td>
                 <td>
                     @if ($p->dibatalkan_at)
                         <span class="lencana awas">Dibatalkan: {{ $p->alasan_batal }}</span>

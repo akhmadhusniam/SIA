@@ -9,6 +9,7 @@ use App\Support\Kas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -17,14 +18,17 @@ class KasController extends Controller
 {
     public function index(Request $request): View|BinaryFileResponse
     {
-        $f = $request->validate(['bulan' => 'nullable|date_format:Y-m', 'sumber' => ['nullable', Rule::in(Pengeluaran::SUMBER_DANA)]]);
+        $f = $request->validate(['bulan' => 'nullable|date_format:Y-m', 'sumber' => ['nullable', Rule::in(Pengeluaran::SUMBER_DANA)], 'tempat' => ['nullable', Rule::in(array_keys(Kas::TEMPAT))]]);
         $awal = Carbon::createFromFormat('!Y-m', $f['bulan'] ?? today()->format('Y-m'));
         $rentang = [$awal->toDateString(), $awal->copy()->endOfMonth()->toDateString()];
         $sumber = $f['sumber'] ?? null;
+        $tempat = $f['tempat'] ?? null;
 
-        $ringkasan = Kas::ringkasan(...$rentang);
-        $saldoAwal = $saldo = $sumber ? $ringkasan[$sumber]['awal'] : $ringkasan->sum('awal');
-        $mutasi = Kas::mutasi()->whereBetween('tanggal', $rentang)->when($sumber, fn ($q) => $q->where('sumber_dana', $sumber))
+        // Setor dan tarik hanya berarti untuk satu tempat; pada gabungan keduanya saling meniadakan.
+        $query = Kas::mutasi()->when($sumber, fn ($q) => $q->where('sumber_dana', $sumber))
+            ->when($tempat, fn ($q) => $q->where('metode', $tempat), fn ($q) => $q->where('jenis', '<>', 'pindah'));
+        $saldoAwal = $saldo = (int) (clone $query)->where('tanggal', '<', $rentang[0])->sum(DB::raw('masuk - keluar'));
+        $mutasi = $query->whereBetween('tanggal', $rentang)
             ->orderBy('tanggal')->orderBy('urutan')->orderBy('id')->get()
             ->each(function ($m) use (&$saldo) {
                 $m->tanggal = Carbon::parse($m->tanggal);
@@ -32,15 +36,15 @@ class KasController extends Controller
             });
 
         if ($request->boolean('ekspor')) {
-            return Excel::unduh("buku-kas-{$awal->format('Y-m')}", ['Tanggal', 'Uraian', 'Sumber Dana', 'Masuk', 'Keluar', 'Saldo'], [
-                [$awal, 'Saldo awal bulan', $sumber ?? 'Semua', 0, 0, $saldoAwal],
-                ...$mutasi->map(fn ($m) => [$m->tanggal, $m->uraian, $m->sumber_dana, (int) $m->masuk, (int) $m->keluar, $m->saldo]),
+            return Excel::unduh("buku-kas-{$awal->format('Y-m')}", ['Tanggal', 'Uraian', 'Sumber Dana', 'Tempat', 'Masuk', 'Keluar', 'Saldo'], [
+                [$awal, 'Saldo awal bulan', $sumber ?? 'Semua', Kas::TEMPAT[$tempat] ?? 'Semua', 0, 0, $saldoAwal],
+                ...$mutasi->map(fn ($m) => [$m->tanggal, $m->uraian, $m->sumber_dana, Kas::TEMPAT[$m->metode], (int) $m->masuk, (int) $m->keluar, $m->saldo]),
             ]);
         }
 
         return view('kas.index', [
             'awal' => $awal,
-            'ringkasan' => $ringkasan,
+            'ringkasan' => Kas::ringkasan(...$rentang),
             'saldoAwal' => $saldoAwal,
             'mutasi' => $mutasi,
             'dibatalkan' => Penerimaan::whereNotNull('dibatalkan_at')->whereBetween('tanggal', $rentang)->orderBy('tanggal')->get(),
@@ -52,6 +56,7 @@ class KasController extends Controller
         $data = $request->validate([
             'tanggal' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
             'sumber_dana' => ['required', Rule::in(Pengeluaran::SUMBER_DANA)],
+            'metode' => ['required', Rule::in(array_keys(Kas::TEMPAT))],
             'uraian' => 'required|string|max:255',
             'jumlah' => 'required|integer|between:1,4000000000',
         ]);

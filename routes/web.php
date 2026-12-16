@@ -16,6 +16,7 @@ use App\Http\Controllers\NilaiController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\PindahKasController;
 use App\Http\Controllers\PpdbController;
 use App\Http\Controllers\RaporController;
 use App\Http\Controllers\SiswaController;
@@ -74,6 +75,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::post('pengeluaran', [PengeluaranController::class, 'store'])->name('pengeluaran.store');
         Route::put('pengeluaran/{pengeluaran}/batal', [PengeluaranController::class, 'batal'])->name('pengeluaran.batal');
         Route::post('kas', [KasController::class, 'store'])->name('kas.store');
+        Route::post('kas/pindah', [PindahKasController::class, 'store']);
+        Route::put('kas/pindah/{pindahKas}/batal', [PindahKasController::class, 'batal'])->name('kas.pindah.batal');
         Route::put('kas/{penerimaan}/batal', [KasController::class, 'batal'])->name('kas.batal');
         Route::put('ppdb/buka', [PpdbController::class, 'buka'])->name('ppdb.buka');
         Route::put('ppdb/{pendaftar}', [PpdbController::class, 'update'])->name('ppdb.update');
@@ -107,6 +110,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('ppdb', [PpdbController::class, 'index'])->name('ppdb.index');
         Route::get('ppdb/{pendaftar}/berkas/{jenis}', [PpdbController::class, 'berkas'])->name('ppdb.berkas');
         Route::get('kas', [KasController::class, 'index'])->name('kas.index');
+        Route::get('kas/pindah', [PindahKasController::class, 'index'])->name('kas.pindah');
         Route::get('inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
         Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');

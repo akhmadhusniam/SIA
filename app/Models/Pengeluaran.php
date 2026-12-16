@@ -14,7 +14,7 @@ class Pengeluaran extends Model
     protected $table = 'pengeluaran';
 
     protected $fillable = [
-        'tanggal', 'kategori', 'sumber_dana', 'uraian', 'penerima', 'jumlah', 'dicatat_oleh', 'dibatalkan_at', 'dibatalkan_oleh', 'alasan_batal',
+        'tanggal', 'kategori', 'sumber_dana', 'metode', 'uraian', 'penerima', 'jumlah', 'dicatat_oleh', 'dibatalkan_at', 'dibatalkan_oleh', 'alasan_batal',
     ];
 
     protected function casts(): array

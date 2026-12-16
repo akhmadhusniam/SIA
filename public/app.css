@@ -96,6 +96,10 @@ legend { font-weight: 600; font-size: .9rem; padding: 0; }
     .samping, .atas { display: none; }
     .kerangka { display: block; }
     .minggu { grid-template-columns: repeat(3, 1fr); }
+    .gulir { overflow: visible; }
+    .gulir table { font-size: .72rem; }
+    .gulir th, .gulir td, .gulir .lencana { padding: .3rem; font-size: inherit; }
+    .kartu { padding: .75rem; }
     .isi { padding: 0; max-width: none; }
     .lembar { margin: 0; padding: 0; border: 0; max-width: none; }
 }

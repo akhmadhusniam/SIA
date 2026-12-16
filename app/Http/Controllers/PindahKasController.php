@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Pengeluaran;
+use App\Models\PindahKas;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class PindahKasController extends Controller
+{
+    public function index(): View
+    {
+        return view('kas.pindah', ['daftar' => PindahKas::with('petugas')->orderByDesc('tanggal')->orderByDesc('id')->paginate(25)]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'tanggal' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
+            'arah' => ['required', Rule::in(array_keys(PindahKas::ARAH))],
+            'sumber_dana' => ['required', Rule::in(Pengeluaran::SUMBER_DANA)],
+            'jumlah' => 'required|integer|between:1,4000000000',
+            'keterangan' => 'nullable|string|max:255',
+        ]);
+        PindahKas::create([...$data, 'dicatat_oleh' => $request->user()->id]);
+
+        return back()->with('sukses', PindahKas::ARAH[$data['arah']].' tercatat.');
+    }
+
+    public function batal(Request $request, PindahKas $pindahKas): RedirectResponse
+    {
+        $data = $request->validate(['alasan_batal' => 'required|string|max:255']);
+        $diubah = PindahKas::whereKey($pindahKas->id)->whereNull('dibatalkan_at')
+            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]);
+
+        return $diubah
+            ? back()->with('sukses', 'Catatan setor/tarik dibatalkan.')
+            : back()->with('gagal', 'Catatan ini sudah dibatalkan sebelumnya.');
+    }
+}

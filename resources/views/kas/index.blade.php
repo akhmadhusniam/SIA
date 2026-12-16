@@ -1,29 +1,35 @@
 @php($admin = auth()->user()->role === \App\Enums\Role::Admin)
 @php($sumberDana = array_combine(\App\Models\Pengeluaran::SUMBER_DANA, \App\Models\Pengeluaran::SUMBER_DANA))
 <x-layout title="Buku Kas">
-    <x-slot:aksi><button class="lunak layar" onclick="print()">Cetak</button></x-slot:aksi>
+    <x-slot:aksi><a class="tombol lunak layar" href="{{ route('kas.pindah') }}">Setor/tarik bank</a> <button class="lunak layar" onclick="print()">Cetak</button></x-slot:aksi>
     <form class="kartu baris layar">
         <x-input name="bulan" label="Bulan" type="month" :value="$awal->format('Y-m')" placeholder="2026-07" />
         <x-select name="sumber" label="Sumber dana" :options="$sumberDana" :value="request('sumber')" kosong="Semua" />
+        <x-select name="tempat" label="Tempat" :options="\App\Support\Kas::TEMPAT" :value="request('tempat')" kosong="Semua" />
         <button class="lunak">Tampilkan</button>
         <button class="lunak" name="ekspor" value="1">Ekspor Excel</button>
     </form>
     <section class="kartu"><h2>Saldo {{ $awal->translatedFormat('F Y') }}</h2>
         <div class="gulir"><table>
-            <thead><tr><th>Sumber dana</th><th class="angka">Saldo awal</th><th class="angka">Masuk</th><th class="angka">Keluar</th><th class="angka">Saldo akhir</th></tr></thead>
+            <thead><tr><th>Sumber dana</th><th class="angka">Saldo awal</th><th class="angka">Masuk</th><th class="angka">Keluar</th><th class="angka">Saldo akhir</th>
+                @foreach (\App\Support\Kas::TEMPAT as $label)
+                    <th class="angka">{{ $label }}</th>
+                @endforeach
+            </tr></thead>
             <tbody>
             @foreach ($ringkasan as $sumber => $r)
                 <tr><td>{{ $sumber }}
-                        @if ($r['akhir'] < 0)
+                        @if (min($r['tunai'], $r['transfer']) < 0)
                             <span class="lencana awas">Minus, periksa catatan</span>
                         @endif
                     </td>
-                    <td class="angka">@rupiah($r['awal'])</td><td class="angka">@rupiah($r['masuk'])</td><td class="angka">@rupiah($r['keluar'])</td><td class="angka">@rupiah($r['akhir'])</td></tr>
+                    <td class="angka">@rupiah($r['awal'])</td><td class="angka">@rupiah($r['masuk'])</td><td class="angka">@rupiah($r['keluar'])</td><td class="angka"><strong>@rupiah($r['akhir'])</strong></td>
+                    <td class="angka">@rupiah($r['tunai'])</td><td class="angka">@rupiah($r['transfer'])</td></tr>
             @endforeach
             </tbody>
-            <tfoot><tr><th>Total</th><th class="angka">@rupiah($ringkasan->sum('awal'))</th><th class="angka">@rupiah($ringkasan->sum('masuk'))</th><th class="angka">@rupiah($ringkasan->sum('keluar'))</th><th class="angka">@rupiah($ringkasan->sum('akhir'))</th></tr></tfoot>
+            <tfoot><tr><th>Total</th><th class="angka">@rupiah($ringkasan->sum('awal'))</th><th class="angka">@rupiah($ringkasan->sum('masuk'))</th><th class="angka">@rupiah($ringkasan->sum('keluar'))</th><th class="angka">@rupiah($ringkasan->sum('akhir'))</th><th class="angka">@rupiah($ringkasan->sum('tunai'))</th><th class="angka">@rupiah($ringkasan->sum('transfer'))</th></tr></tfoot>
         </table></div>
-        <p class="redup">Pembayaran siswa, tunai maupun transfer, otomatis masuk ke {{ \App\Support\Kas::DANA_SISWA }}.</p>
+        <p class="redup">Kas tunai dan Bank adalah rincian saldo akhir. Pembayaran siswa otomatis masuk ke {{ \App\Support\Kas::DANA_SISWA }}: yang tunai ke kas tunai, yang transfer ke bank.</p>
     </section>
     @if ($admin)
         <form class="kartu layar" method="post" action="{{ route('kas.store') }}">
@@ -33,22 +39,25 @@
             <div class="grid">
                 <x-input name="tanggal" label="Tanggal" type="date" :value="today()->toDateString()" max="{{ today()->toDateString() }}" required />
                 <x-select name="sumber_dana" label="Sumber dana" :options="$sumberDana" />
+                <x-select name="metode" label="Diterima di" :options="\App\Support\Kas::TEMPAT" />
                 <x-input name="uraian" label="Uraian" placeholder="Saldo awal" required maxlength="255" />
                 <x-input name="jumlah" label="Jumlah (Rp)" type="number" min="1" required />
             </div>
             <p><button>Simpan penerimaan</button></p>
         </form>
     @endif
-    <section class="kartu"><h2>Transaksi{{ request('sumber') ? ': '.request('sumber') : '' }}</h2>
+    <section class="kartu"><h2>Transaksi {{ collect([request('sumber'), \App\Support\Kas::TEMPAT[request('tempat')] ?? null])->filter()->implode(', ') }}</h2>
         <div class="gulir"><table>
             <thead><tr><th>Tanggal</th><th>Uraian</th><th>Sumber</th><th class="angka">Masuk</th><th class="angka">Keluar</th><th class="angka">Saldo</th><th class="layar"></th></tr></thead>
             <tbody>
             <tr><td></td><td>Saldo awal bulan</td><td></td><td></td><td></td><td class="angka">@rupiah($saldoAwal)</td><td class="layar"></td></tr>
             @foreach ($mutasi as $m)
-                <tr><td>{{ $m->tanggal->translatedFormat('d M Y') }}</td><td>{{ $m->uraian }}</td><td>{{ $m->sumber_dana }}</td>
+                <tr><td>{{ $m->tanggal->translatedFormat('d M Y') }}</td><td>{{ $m->uraian }}</td><td>{{ $m->sumber_dana }}<br><small class="redup">{{ \App\Support\Kas::TEMPAT[$m->metode] }}</small></td>
                     <td class="angka">@if ($m->masuk > 0) @rupiah($m->masuk) @endif</td><td class="angka">@if ($m->keluar > 0) @rupiah($m->keluar) @endif</td><td class="angka">@rupiah($m->saldo)</td>
                     <td class="layar">
-                        @if ($m->jenis !== 'penerimaan')
+                        @if ($m->jenis === 'pindah')
+                            <a href="{{ route('kas.pindah') }}">Rincian</a>
+                        @elseif ($m->jenis !== 'penerimaan')
                             <a href="{{ route($m->jenis.'.index', ['dari' => $m->tanggal->toDateString(), 'sampai' => $m->tanggal->toDateString()]) }}">Rincian</a>
                         @elseif ($admin)
                             <form class="aksi" method="post" action="{{ route('kas.batal', $m->id) }}" data-konfirmasi="Batalkan penerimaan {{ $m->uraian }}?">@csrf @method('put') <input name="alasan_batal" aria-label="Alasan pembatalan {{ $m->uraian }}" placeholder="Alasan" required maxlength="255" style="width: 9rem"><button class="merah kecil">Batalkan</button></form>

@@ -57,8 +57,11 @@ Akta dan kartu keluarga disimpan di `storage/app/private/ppdb` dan ikut terhapus
 
 ## Buku kas
 
-Saldo dihitung per sumber dana dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai memakai, catat saldo awal tiap
-sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan.
+Saldo dihitung per sumber dana dan per tempat (kas tunai atau bank) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai
+memakai, catat saldo awal tiap sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan: satu catatan untuk
+uang tunai, satu untuk uang di bank.
+
+Uang yang disetor ke bank atau ditarik dari bank dicatat di Buku Kas > Setor/tarik bank, bukan sebagai penerimaan atau pengeluaran.
 
 ## Akhir semester dan akhir tahun
 

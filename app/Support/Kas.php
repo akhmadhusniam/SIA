@@ -13,25 +13,40 @@ class Kas
     /** Sumber dana untuk semua pembayaran siswa; harus salah satu dari Pengeluaran::SUMBER_DANA. */
     public const DANA_SISWA = 'SPP/Komite';
 
-    /** Semua uang masuk dan keluar yang tidak dibatalkan. Pembayaran siswa diringkas per hari. */
+    /** Nilai kolom metode => tempat uangnya. */
+    public const TEMPAT = ['tunai' => 'Kas tunai', 'transfer' => 'Bank'];
+
+    /**
+     * Semua uang masuk dan keluar yang tidak dibatalkan. Pembayaran siswa diringkas per hari dan metode.
+     * Setor dan tarik (jenis "pindah") muncul dua kali: keluar dari satu tempat dan masuk ke tempat lain.
+     */
     public static function mutasi(): Builder
     {
+        $pindah = fn () => DB::table('pindah_kas')->whereNull('dibatalkan_at');
+        $uraian = "if(arah = 'setor', 'Setor ke bank', 'Tarik dari bank')";
+
         return DB::query()->fromSub(
             DB::table('penerimaan')->whereNull('dibatalkan_at')
-                ->selectRaw("tanggal, 1 as urutan, id, 'penerimaan' as jenis, sumber_dana, uraian, jumlah as masuk, 0 as keluar")
-                ->unionAll(DB::table('pembayaran')->whereNull('dibatalkan_at')->groupBy('tanggal')
-                    ->selectRaw("tanggal, 2, 0, 'pembayaran', ?, concat('Pembayaran siswa (', count(*), ' transaksi)'), sum(jumlah), 0", [self::DANA_SISWA]))
+                ->selectRaw("tanggal, 1 as urutan, id, 'penerimaan' as jenis, sumber_dana, metode, uraian, jumlah as masuk, 0 as keluar")
+                ->unionAll(DB::table('pembayaran')->whereNull('dibatalkan_at')->groupBy('tanggal', 'metode')
+                    ->selectRaw("tanggal, 2, 0, 'pembayaran', ?, metode, concat('Pembayaran siswa (', count(*), ' transaksi)'), sum(jumlah), 0", [self::DANA_SISWA]))
                 ->unionAll(DB::table('pengeluaran')->whereNull('dibatalkan_at')
-                    ->selectRaw("tanggal, 3, id, 'pengeluaran', sumber_dana, uraian, 0, jumlah")),
+                    ->selectRaw("tanggal, 3, id, 'pengeluaran', sumber_dana, metode, uraian, 0, jumlah"))
+                ->unionAll($pindah()->selectRaw("tanggal, 4, id, 'pindah', sumber_dana, if(arah = 'setor', 'tunai', 'transfer'), {$uraian}, 0, jumlah"))
+                ->unionAll($pindah()->selectRaw("tanggal, 4, id, 'pindah', sumber_dana, if(arah = 'setor', 'transfer', 'tunai'), {$uraian}, jumlah, 0")),
             'mutasi',
         );
     }
 
-    /** Saldo awal, masuk, keluar, dan akhir setiap sumber dana pada rentang tanggal. */
+    /** Per sumber dana: saldo awal, masuk, dan keluar pada rentang tanggal, lalu saldo akhir beserta tempatnya. */
     public static function ringkasan(string $dari, string $sampai): Collection
     {
         $baris = self::mutasi()->where('tanggal', '<=', $sampai)->groupBy('sumber_dana')->selectRaw(
-            'sumber_dana, sum(case when tanggal < ? then masuk - keluar else 0 end) as awal, sum(case when tanggal >= ? then masuk else 0 end) as masuk, sum(case when tanggal >= ? then keluar else 0 end) as keluar',
+            "sumber_dana, sum(case when tanggal < ? then masuk - keluar else 0 end) as awal,
+            sum(case when tanggal >= ? and jenis <> 'pindah' then masuk else 0 end) as masuk,
+            sum(case when tanggal >= ? and jenis <> 'pindah' then keluar else 0 end) as keluar,
+            sum(case when metode = 'tunai' then masuk - keluar else 0 end) as tunai,
+            sum(case when metode = 'transfer' then masuk - keluar else 0 end) as transfer",
             [$dari, $dari, $dari],
         )->get()->keyBy('sumber_dana');
 
@@ -39,7 +54,10 @@ class Kas
             $b = $baris->get($sumber);
             [$awal, $masuk, $keluar] = [(int) $b?->awal, (int) $b?->masuk, (int) $b?->keluar];
 
-            return [$sumber => ['awal' => $awal, 'masuk' => $masuk, 'keluar' => $keluar, 'akhir' => $awal + $masuk - $keluar]];
+            return [$sumber => [
+                'awal' => $awal, 'masuk' => $masuk, 'keluar' => $keluar,
+                'tunai' => (int) $b?->tunai, 'transfer' => (int) $b?->transfer, 'akhir' => $awal + $masuk - $keluar,
+            ]];
         });
     }
 }

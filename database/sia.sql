@@ -324,7 +324,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -427,6 +427,7 @@ CREATE TABLE `penerimaan` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tanggal` date NOT NULL,
   `sumber_dana` varchar(30) NOT NULL,
+  `metode` enum('tunai','transfer') NOT NULL,
   `uraian` varchar(255) NOT NULL,
   `jumlah` int(10) unsigned NOT NULL,
   `dicatat_oleh` bigint(20) unsigned NOT NULL,
@@ -491,6 +492,7 @@ CREATE TABLE `pengeluaran` (
   `tanggal` date NOT NULL,
   `kategori` varchar(30) NOT NULL,
   `sumber_dana` varchar(30) NOT NULL,
+  `metode` enum('tunai','transfer') NOT NULL,
   `uraian` varchar(255) NOT NULL,
   `penerima` varchar(255) DEFAULT NULL,
   `jumlah` int(10) unsigned NOT NULL,
@@ -506,6 +508,34 @@ CREATE TABLE `pengeluaran` (
   KEY `pengeluaran_tanggal_index` (`tanggal`),
   CONSTRAINT `pengeluaran_dibatalkan_oleh_foreign` FOREIGN KEY (`dibatalkan_oleh`) REFERENCES `users` (`id`),
   CONSTRAINT `pengeluaran_dicatat_oleh_foreign` FOREIGN KEY (`dicatat_oleh`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `pindah_kas`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `pindah_kas` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `tanggal` date NOT NULL,
+  `arah` enum('setor','tarik') NOT NULL,
+  `sumber_dana` varchar(30) NOT NULL,
+  `jumlah` int(10) unsigned NOT NULL,
+  `keterangan` varchar(255) DEFAULT NULL,
+  `dicatat_oleh` bigint(20) unsigned NOT NULL,
+  `dibatalkan_at` timestamp NULL DEFAULT NULL,
+  `dibatalkan_oleh` bigint(20) unsigned DEFAULT NULL,
+  `alasan_batal` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `pindah_kas_dicatat_oleh_foreign` (`dicatat_oleh`),
+  KEY `pindah_kas_dibatalkan_oleh_foreign` (`dibatalkan_oleh`),
+  KEY `pindah_kas_tanggal_index` (`tanggal`),
+  CONSTRAINT `pindah_kas_dibatalkan_oleh_foreign` FOREIGN KEY (`dibatalkan_oleh`) REFERENCES `users` (`id`),
+  CONSTRAINT `pindah_kas_dicatat_oleh_foreign` FOREIGN KEY (`dicatat_oleh`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -758,7 +788,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',5);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --
@@ -819,6 +849,14 @@ INSERT INTO `pengajaran` VALUES (1,1,1,2,'2026-12-16 14:27:09','2026-12-16 14:27
 
 /*!40000 ALTER TABLE `pengeluaran` DISABLE KEYS */;
 /*!40000 ALTER TABLE `pengeluaran` ENABLE KEYS */;
+
+--
+-- Dumping data for table `pindah_kas`
+--
+-- ORDER BY:  `id`
+
+/*!40000 ALTER TABLE `pindah_kas` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pindah_kas` ENABLE KEYS */;
 
 --
 -- Dumping data for table `siswa`

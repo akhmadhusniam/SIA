@@ -1,0 +1,133 @@
+<?php
+
+use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\AbsensiGuruController;
+use App\Http\Controllers\AkunController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GuruController;
+use App\Http\Controllers\ImporSiswaController;
+use App\Http\Controllers\InventarisController;
+use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\KasController;
+use App\Http\Controllers\KelasController;
+use App\Http\Controllers\MapelController;
+use App\Http\Controllers\NilaiController;
+use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\PengaturanController;
+use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\PpdbController;
+use App\Http\Controllers\RaporController;
+use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\SuratController;
+use App\Http\Controllers\TagihanController;
+use App\Http\Controllers\TahunAjaranController;
+use Illuminate\Support\Facades\Route;
+
+// Inflector bahasa Inggris mengubah "kelas" menjadi "kela".
+Route::singularResourceParameters(false);
+Route::pattern('semester', '[12]');
+Route::pattern('tagihan', '[0-9]+');
+
+Route::middleware('guest')->group(function () {
+    Route::get('login', [AuthController::class, 'form'])->name('login');
+    Route::post('login', [AuthController::class, 'login']);
+});
+
+// Halaman umum PPDB, tanpa login.
+Route::get('ppdb/daftar', [PpdbController::class, 'daftar'])->name('ppdb.daftar');
+Route::post('ppdb/daftar', [PpdbController::class, 'store'])->middleware('throttle:10,1');
+Route::get('ppdb/status', [PpdbController::class, 'status'])->name('ppdb.status');
+Route::post('ppdb/status', [PpdbController::class, 'cekStatus'])->middleware('throttle:10,1');
+
+Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
+    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('password', [AuthController::class, 'editPassword'])->name('password.edit');
+    Route::put('password', [AuthController::class, 'updatePassword'])->name('password.update');
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('logo', [PengaturanController::class, 'logo'])->name('logo');
+    Route::get('jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('siswa/impor', [ImporSiswaController::class, 'form'])->name('siswa.impor');
+        Route::post('siswa/impor', [ImporSiswaController::class, 'store']);
+        Route::get('siswa/impor/template', [ImporSiswaController::class, 'template'])->name('siswa.impor.template');
+        Route::resource('siswa', SiswaController::class)->except('index', 'show');
+        Route::resource('guru', GuruController::class)->except('index', 'show');
+        Route::resource('mapel', MapelController::class)->except('create', 'show');
+        Route::resource('tahun-ajaran', TahunAjaranController::class)->only('index', 'store', 'destroy');
+        Route::put('tahun-ajaran/{tahun_ajaran}/aktif', [TahunAjaranController::class, 'aktifkan'])->name('tahun-ajaran.aktif');
+        Route::resource('kelas', KelasController::class)->only('store', 'update', 'destroy');
+        Route::post('kelas/{kelas}/siswa', [KelasController::class, 'tambahSiswa'])->name('kelas.siswa.store');
+        Route::delete('kelas/{kelas}/siswa/{siswa}', [KelasController::class, 'keluarkanSiswa'])->name('kelas.siswa.destroy');
+
+        Route::post('kelas/{kelas}/lulus', [KelasController::class, 'luluskan'])->name('kelas.lulus');
+
+        Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+        Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+        Route::post('pengaturan/cadangan', [PengaturanController::class, 'cadangan'])->name('pengaturan.cadangan');
+
+        Route::post('kelas/{kelas}/jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
+        Route::delete('jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
+        Route::put('absensi-guru', [AbsensiGuruController::class, 'store'])->name('absensi-guru.store');
+        Route::resource('inventaris', InventarisController::class)->except('index', 'show');
+        Route::post('pengeluaran', [PengeluaranController::class, 'store'])->name('pengeluaran.store');
+        Route::put('pengeluaran/{pengeluaran}/batal', [PengeluaranController::class, 'batal'])->name('pengeluaran.batal');
+        Route::post('kas', [KasController::class, 'store'])->name('kas.store');
+        Route::put('kas/{penerimaan}/batal', [KasController::class, 'batal'])->name('kas.batal');
+        Route::put('ppdb/buka', [PpdbController::class, 'buka'])->name('ppdb.buka');
+        Route::put('ppdb/{pendaftar}', [PpdbController::class, 'update'])->name('ppdb.update');
+        Route::delete('ppdb/{pendaftar}', [PpdbController::class, 'destroy'])->name('ppdb.destroy');
+        Route::post('ppdb/{pendaftar}/daftar-ulang', [PpdbController::class, 'daftarUlang'])->name('ppdb.daftar-ulang');
+
+        Route::get('akun', [AkunController::class, 'index'])->name('akun.index');
+        Route::post('akun', [AkunController::class, 'store'])->name('akun.store');
+        Route::put('akun/{user}/reset', [AkunController::class, 'reset'])->name('akun.reset');
+        Route::put('akun/{user}/toggle', [AkunController::class, 'toggle'])->name('akun.toggle');
+        Route::post('guru/{guru}/akun', [AkunController::class, 'guru'])->name('guru.akun');
+        Route::post('siswa/{siswa}/akun', [AkunController::class, 'siswa'])->name('siswa.akun');
+        Route::post('kelas/{kelas}/akun', [AkunController::class, 'kelas'])->name('kelas.akun');
+
+        Route::resource('tagihan', TagihanController::class)->only('store', 'update', 'destroy');
+        Route::post('tagihan/{tagihan}/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
+        Route::put('pembayaran/{pembayaran}/batal', [PembayaranController::class, 'batal'])->name('pembayaran.batal');
+
+        Route::resource('surat', SuratController::class)->only('create', 'store', 'edit', 'update');
+        Route::get('siswa/{siswa}/keterangan', [SuratController::class, 'keterangan'])->name('surat.keterangan');
+        Route::post('siswa/{siswa}/keterangan', [SuratController::class, 'simpanKeterangan']);
+    });
+
+    Route::middleware('role:admin,kepsek')->group(function () {
+        Route::get('siswa', [SiswaController::class, 'index'])->name('siswa.index');
+        Route::get('guru', [GuruController::class, 'index'])->name('guru.index');
+        Route::resource('kelas', KelasController::class)->only('index', 'show');
+        Route::resource('tagihan', TagihanController::class)->only('index', 'show');
+        Route::get('absensi-guru', [AbsensiGuruController::class, 'index'])->name('absensi-guru.index');
+        Route::get('absensi-guru/rekap', [AbsensiGuruController::class, 'rekap'])->name('absensi-guru.rekap');
+        Route::get('ppdb', [PpdbController::class, 'index'])->name('ppdb.index');
+        Route::get('ppdb/{pendaftar}/berkas/{jenis}', [PpdbController::class, 'berkas'])->name('ppdb.berkas');
+        Route::get('kas', [KasController::class, 'index'])->name('kas.index');
+        Route::get('inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
+        Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
+        Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+        Route::get('surat', [SuratController::class, 'index'])->name('surat.index');
+        Route::get('surat/{surat}/cetak', [SuratController::class, 'cetak'])->name('surat.cetak');
+        Route::get('surat/{surat}/berkas', [SuratController::class, 'berkas'])->name('surat.berkas');
+    });
+
+    Route::middleware('role:admin,kepsek,guru')->group(function () {
+        Route::get('absensi', [AbsensiController::class, 'index'])->name('absensi.index');
+        Route::get('absensi/rekap', [AbsensiController::class, 'rekap'])->name('absensi.rekap');
+        Route::put('absensi/{kelas}', [AbsensiController::class, 'store'])->name('absensi.store');
+        Route::get('nilai', [NilaiController::class, 'index'])->name('nilai.index');
+        Route::get('nilai/{pengajaran}/{semester}', [NilaiController::class, 'edit'])->name('nilai.edit');
+        Route::put('nilai/{pengajaran}/{semester}', [NilaiController::class, 'update'])->name('nilai.update');
+        Route::get('rapor', [RaporController::class, 'index'])->name('rapor.index');
+        Route::put('rapor/kelas/{kelas}/{semester}/terbit', [RaporController::class, 'terbit'])->name('rapor.terbit');
+        Route::put('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'catatan'])->name('rapor.catatan');
+    });
+
+    // Siswa hanya melihat miliknya sendiri; dijaga Gate di controller.
+    Route::get('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'show'])->name('rapor.show');
+    Route::get('kuitansi/{pembayaran}', [PembayaranController::class, 'kuitansi'])->name('pembayaran.kuitansi');
+});

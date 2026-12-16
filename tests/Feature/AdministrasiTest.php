@@ -1,0 +1,201 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\Guru;
+use App\Models\Kelas;
+use App\Models\Mapel;
+use App\Models\Pembayaran;
+use App\Models\Pengajaran;
+use App\Models\Siswa;
+use App\Models\Surat;
+use App\Models\Tagihan;
+use App\Models\TahunAjaran;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use OpenSpout\Reader\XLSX\Reader;
+use Tests\TestCase;
+use ZipArchive;
+
+class AdministrasiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $kepsek;
+
+    private Guru $wali;
+
+    private TahunAjaran $tahun;
+
+    private Kelas $kelas;
+
+    private Siswa $siswa;
+
+    private Pengajaran $pengajaran;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-10-15 08:00');
+        Storage::fake('local');
+
+        $this->admin = User::factory()->create(['role' => Role::Admin]);
+        $this->kepsek = User::factory()->create(['role' => Role::Kepsek]);
+        $this->wali = Guru::factory()->for(User::factory()->state(['role' => Role::Guru]))->create();
+        $this->tahun = TahunAjaran::create(['tahun_mulai' => 2026, 'semester_aktif' => 1, 'aktif' => true]);
+        $this->kelas = Kelas::create(['tahun_ajaran_id' => $this->tahun->id, 'nama' => '6A', 'tingkat' => 6, 'wali_guru_id' => $this->wali->id])->fresh();
+        $this->siswa = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create(['nama' => '=1+1']);
+        $this->kelas->siswa()->attach($this->siswa, ['tahun_ajaran_id' => $this->tahun->id]);
+        $mapel = Mapel::create(['kode' => 'MTK', 'nama' => 'Matematika', 'kkm' => 70, 'urutan' => 1]);
+        $this->pengajaran = $this->kelas->pengajaran()->create(['mapel_id' => $mapel->id, 'guru_id' => $this->wali->id]);
+    }
+
+    /** Sesi baru per user; middleware auth.session menolak sesi yang berganti pemilik. */
+    public function actingAs($user, $guard = null)
+    {
+        $this->flushSession();
+
+        return parent::actingAs($user, $guard);
+    }
+
+    private function isiExcel(TestResponse $respons): array
+    {
+        $reader = new Reader;
+        $reader->open($respons->assertOk()->baseResponse->getFile()->getPathname());
+        $hasil = [];
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $hasil[] = $row->toArray();
+            }
+        }
+        $reader->close();
+
+        return $hasil;
+    }
+
+    public function test_siswa_hanya_melihat_rapor_yang_sudah_terbit(): void
+    {
+        $rapor = route('rapor.show', [$this->siswa, $this->tahun, 1]);
+        $terbit = fn (User $user, int $nilai, int $semester = 1) => $this->actingAs($user)->put(route('rapor.terbit', [$this->kelas, $semester]), ['terbit' => $nilai]);
+
+        $this->actingAs($this->siswa->user)->get($rapor)->assertForbidden();
+        $this->get(route('dashboard'))->assertSee('Semester 1 belum terbit');
+
+        $terbit($this->siswa->user, 1)->assertForbidden();
+        $terbit($this->kepsek, 1)->assertForbidden();
+        $terbit($this->wali->user, 1, 2)->assertForbidden(); // bukan semester aktif
+        $terbit($this->wali->user, 1)->assertSessionHas('sukses');
+
+        $this->actingAs($this->siswa->user)->get($rapor)->assertOk();
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 2]))->assertForbidden();
+
+        $terbit($this->wali->user, 0)->assertSessionHas('sukses');
+        $this->actingAs($this->siswa->user)->get($rapor)->assertForbidden();
+    }
+
+    public function test_nilai_dan_catatan_terkunci_untuk_guru_selama_rapor_terbit(): void
+    {
+        $this->kelas->update(['rapor_terbit_1' => now()]);
+        $isi = fn (User $user) => $this->actingAs($user)->put(route('nilai.update', [$this->pengajaran, 1]), ['nilai' => [$this->siswa->id => ['harian' => 90]]]);
+
+        $isi($this->wali->user)->assertForbidden();
+        $this->put(route('rapor.catatan', [$this->siswa, $this->tahun, 1]), ['catatan' => 'x'])->assertForbidden();
+        $isi($this->admin)->assertSessionHas('sukses');
+        $this->actingAs($this->wali->user)->get(route('rapor.index'))->assertOk()->assertSee('0/1 mapel lengkap')->assertSee('Tarik kembali');
+    }
+
+    public function test_pengaturan_sekolah_dipakai_di_kop_dan_nomor_surat(): void
+    {
+        $data = ['nama' => 'SD Harapan', 'kode' => 'SDH', 'alamat' => 'Jl. Melati 5', 'kota' => 'Malang', 'telepon' => '', 'kepala' => 'Siti Aminah', 'kepala_nip' => ''];
+
+        $this->actingAs($this->kepsek)->put(route('pengaturan.update'), $data)->assertForbidden();
+        $this->actingAs($this->admin)->put(route('pengaturan.update'), $data)->assertSessionHas('sukses');
+        $this->get(route('pengaturan.index'))->assertOk()->assertSee('SD Harapan');
+
+        $this->post(route('surat.keterangan', $this->siswa), ['keperluan' => 'beasiswa']);
+        $surat = Surat::sole();
+        $this->assertSame('001/SDH/X/2026', $surat->nomor_surat);
+        $this->get(route('surat.cetak', $surat))->assertSee('SD Harapan')->assertSee('Siti Aminah')->assertSee('Malang');
+    }
+
+    public function test_scan_surat_tersimpan_privat_dan_berkas_lama_diganti(): void
+    {
+        $this->actingAs($this->admin);
+        $surat = ['arah' => 'masuk', 'nomor_surat' => 'X/1', 'tanggal' => '2026-10-15', 'pihak' => 'Dinas', 'perihal' => 'Undangan'];
+
+        $this->post(route('surat.store'), [...$surat, 'berkas' => UploadedFile::fake()->createWithContent('a.php', '<?php echo 1;')])->assertSessionHasErrors('berkas');
+        $this->assertSame(0, Surat::count());
+
+        $this->post(route('surat.store'), [...$surat, 'berkas' => UploadedFile::fake()->createWithContent('scan.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))])->assertSessionHasNoErrors();
+        $lama = Surat::sole()->berkas;
+        Storage::disk('local')->assertExists($lama);
+
+        $this->put(route('surat.update', Surat::sole()), $surat)->assertSessionHasNoErrors();
+        $this->assertSame($lama, Surat::sole()->berkas); // tanpa berkas baru, scan tetap
+
+        $this->put(route('surat.update', Surat::sole()), [...$surat, 'berkas' => UploadedFile::fake()->createWithContent('baru.pdf', "%PDF-1.4\n%%EOF")])->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($lama);
+
+        $url = route('surat.berkas', Surat::sole());
+        $this->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($this->kepsek)->get($url)->assertOk();
+        $this->actingAs($this->wali->user)->get($url)->assertForbidden();
+    }
+
+    public function test_ekspor_excel_sesuai_data_dan_teks_tidak_menjadi_rumus(): void
+    {
+        $tagihan = Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 100000, 'jatuh_tempo' => '2026-10-10']);
+        foreach ([30000, 20000] as $jumlah) {
+            $this->actingAs($this->admin)->post(route('pembayaran.store', $tagihan), ['tanggal' => '2026-10-15', 'jumlah' => $jumlah, 'metode' => 'tunai']);
+        }
+        $this->put(route('pembayaran.batal', Pembayaran::latest('id')->first()), ['alasan_batal' => 'salah']);
+        $this->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'S']]);
+
+        $this->actingAs($this->kepsek);
+        [, $siswa] = $this->isiExcel($this->get(route('siswa.index', ['ekspor' => 1])));
+        $this->assertSame([$this->siswa->nis, '=1+1', '6A', 'Aktif'], [$siswa[0], $siswa[2], $siswa[9], $siswa[10]]);
+        $this->assertSame($this->siswa->tanggal_lahir->toDateString(), $siswa[5]->format('Y-m-d'));
+
+        [, $t] = $this->isiExcel($this->get(route('tagihan.index', ['ekspor' => 1, 'status' => 'belum'])));
+        $this->assertSame([100000, 30000, 70000], array_slice($t, 6, 3));
+        $this->assertCount(1, $this->isiExcel($this->get(route('tagihan.index', ['ekspor' => 1, 'status' => 'lunas']))));
+
+        $bayar = $this->isiExcel($this->get(route('pembayaran.index', ['ekspor' => 1])));
+        $this->assertSame([[30000, 0], [0, 20000]], [array_slice($bayar[1], 8, 2), array_slice($bayar[2], 8, 2)]);
+
+        $this->assertSame([$this->siswa->nis, '=1+1', 0, 1, 0, 0], $this->isiExcel($this->get(route('absensi.rekap', ['ekspor' => 1])))[1]);
+    }
+
+    public function test_kelulusan_massal_hanya_untuk_tingkat_enam(): void
+    {
+        $this->actingAs($this->admin)->post(route('kelas.lulus', $this->kelas))->assertSessionHas('sukses');
+        $this->assertSame('lulus', $this->siswa->fresh()->status);
+        $this->assertFalse($this->siswa->user->fresh()->aktif);
+
+        $this->kelas->update(['tingkat' => 5]);
+        $this->post(route('kelas.lulus', $this->kelas))->assertForbidden();
+    }
+
+    public function test_cadangan_berisi_database_dan_scan_serta_hanya_untuk_admin(): void
+    {
+        Storage::disk('local')->put('surat/scan.pdf', 'isi');
+
+        $this->actingAs($this->kepsek)->post(route('pengaturan.cadangan'))->assertForbidden();
+        $path = $this->actingAs($this->admin)->post(route('pengaturan.cadangan'))->assertOk()->baseResponse->getFile()->getPathname();
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $this->assertStringContainsString('CREATE TABLE `siswa`', $zip->getFromName('database.sql'));
+        $this->assertSame('isi', $zip->getFromName('surat/scan.pdf'));
+        $zip->close();
+
+        config(['sekolah.mysqldump' => 'tidak-ada']);
+        $this->post(route('pengaturan.cadangan'))->assertSessionHas('gagal');
+    }
+}

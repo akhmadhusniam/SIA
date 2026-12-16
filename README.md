@@ -1,0 +1,59 @@
+# SIMS: Sistem Informasi Administrasi Sekolah (SD)
+
+Laravel 12, Blade, MariaDB. Modul: data master, jadwal, absensi siswa dan guru, nilai dan rapor, SPP, pengeluaran, buku kas, PPDB, surat, inventaris.
+
+## Menjalankan (XAMPP)
+
+1. Nyalakan Apache dan MySQL, lalu buat database `sia` dan `sia_test`.
+2. `composer install`, salin `.env.example` ke `.env`, lalu `php artisan key:generate`.
+3. Sesuaikan `MYSQLDUMP_PATH` di `.env` jika XAMPP tidak di `C:/xampp`. Identitas sekolah diisi lewat menu Pengaturan.
+4. `php artisan migrate --seed`. Data demo hanya dibuat jika `APP_ENV=local`; password admin tampil di terminal.
+5. Buka http://localhost/SIA
+
+Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap kali).
+
+## Hak akses
+
+| Peran | Akses |
+|---|---|
+| Admin/TU | Semua data dan akun |
+| Kepala sekolah | Melihat semua laporan, tanpa mengubah |
+| Guru | Absensi dan nilai kelas yang diajar di tahun ajaran aktif; nilai hanya semester aktif selama rapor belum terbit; melihat dan menerbitkan rapor hanya untuk wali kelas |
+| Siswa/orang tua | Rapor yang sudah terbit, absensi, tagihan, dan kuitansi milik sendiri |
+
+Aturan per kelas dan per siswa ada di `app/Providers/AppServiceProvider.php`; aturan per menu di `routes/web.php`.
+
+## Cadangan dan pemulihan
+
+Menu Pengaturan > Buat dan unduh cadangan, atau `php artisan sims:cadangkan`. Hasilnya di `storage/app/private/cadangan` (14 berkas terakhir).
+Salin ke luar komputer ini, karena berkas di disk yang sama ikut hilang jika disk rusak.
+
+Cadangan otomatis setiap hari pukul 12.00 (jalankan sekali di Command Prompt):
+
+    schtasks /Create /SC DAILY /ST 12:00 /TN "Cadangan SIMS" /TR "C:\xampp\php\php.exe C:\xampp\htdocs\SIA\artisan sims:cadangkan"
+
+Memulihkan (**menimpa data sekarang**): ekstrak zip, impor `database.sql` ke database `sia` lewat phpMyAdmin, lalu salin folder `surat`, `logo`, dan `ppdb` ke `storage/app/private`.
+
+## PPDB
+
+Tambahkan tahun ajaran baru (tidak perlu diaktifkan), lalu buka pendaftaran di menu PPDB. Orang tua mengisi formulir di `/ppdb/daftar` tanpa login.
+Pendaftar yang diterima diberi NIS saat daftar ulang dan menjadi siswa. Lakukan daftar ulang setelah tahun ajaran lama selesai,
+karena siswa baru langsung dihitung sebagai siswa aktif.
+
+Akta dan kartu keluarga disimpan di `storage/app/private/ppdb` dan ikut terhapus saat pendaftarnya dihapus.
+
+## Buku kas
+
+Saldo dihitung per sumber dana dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai memakai, catat saldo awal tiap
+sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan.
+
+## Akhir semester dan akhir tahun
+
+1. Wali kelas memeriksa kelengkapan nilai di menu Rapor, lalu menerbitkan rapor.
+2. Ganti semester aktif di menu Tahun Ajaran.
+3. Akhir tahun: luluskan kelas 6 dari halaman kelasnya, aktifkan tahun ajaran baru, buat kelasnya, lalu tambahkan siswa dengan memilih kelas asal.
+
+## Memulai data sungguhan
+
+`APP_ENV=production` dan `APP_DEBUG=false` di `.env`, lalu `php artisan migrate:fresh --seed` (**menghapus semua data**).
+Urutan pengisian: guru, kelas (wali kelas), siswa (bisa lewat Siswa > Impor Excel, sekaligus mengisi kelasnya), buat akun, tagihan.

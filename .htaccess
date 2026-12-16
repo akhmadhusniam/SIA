@@ -1,0 +1,4 @@
+# Hanya public/ yang boleh diakses; .env, storage, dan kode sumber ditolak.
+RewriteEngine On
+RewriteRule ^$ %{REQUEST_URI}public/ [R=302,L]
+RewriteRule ^(?!public/) - [F,L]

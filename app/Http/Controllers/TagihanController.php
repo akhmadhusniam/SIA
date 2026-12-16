@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Kelas;
+use App\Models\Tagihan;
+use App\Models\TahunAjaran;
+use App\Support\Excel;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class TagihanController extends Controller
+{
+    public function index(Request $request): View|BinaryFileResponse
+    {
+        $f = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'kelas_id' => 'nullable|integer',
+            'status' => 'nullable|in:belum,lunas,menunggak',
+        ]);
+        $query = Tagihan::query()
+            ->when($f['q'] ?? null, fn ($q, $cari) => $q->whereHas('siswa', fn ($s) => $s->cari($cari)))
+            ->when($f['kelas_id'] ?? null, fn ($q, $id) => $q->whereHas('siswa.kelas', fn ($k) => $k->where('kelas.id', $id)));
+        match ($f['status'] ?? null) {
+            'belum' => $query->belumLunas(),
+            'menunggak' => $query->belumLunas()->where('jatuh_tempo', '<', today()->toDateString()),
+            'lunas' => $query->lunas(),
+            null => null,
+        };
+
+        $totalSisa = Tagihan::totalSisa(clone $query);
+        $query->denganTerbayar()->orderByDesc('periode')->orderBy('siswa_id');
+
+        if ($request->boolean('ekspor')) {
+            $tagihan = $query->with(['siswa.kelas' => fn ($q) => $q->whereRelation('tahunAjaran', 'aktif', true)])->get();
+
+            return Excel::unduh('tagihan', ['NIS', 'Nama', 'Kelas', 'Jenis', 'Periode', 'Jatuh Tempo', 'Nominal', 'Terbayar', 'Sisa'], $tagihan->map(fn (Tagihan $t) => [
+                $t->siswa->nis, $t->siswa->nama, $t->siswa->kelas->first()?->nama, $t->jenis, $t->periode, $t->jatuh_tempo, $t->nominal, $t->terbayar, $t->sisa,
+            ]));
+        }
+
+        return view('tagihan.index', [
+            'totalSisa' => $totalSisa,
+            'tagihan' => $query->with('siswa')->paginate(25)->withQueryString(),
+            'kelas' => Kelas::where('tahun_ajaran_id', TahunAjaran::aktif()?->id)->orderBy('nama')->pluck('nama', 'id'),
+        ]);
+    }
+
+    /** Membuat tagihan untuk siswa aktif di kelas terpilih; yang sudah punya tagihan sama dilewati. */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kelas' => 'required|array',
+            'kelas.*' => 'integer|exists:kelas,id',
+            'jenis' => 'required|string|max:50',
+            'periode' => 'required|date_format:Y-m',
+            'nominal' => 'required|integer|between:1,1000000000',
+            'jatuh_tempo' => 'required|date_format:Y-m-d',
+        ]);
+
+        $siswaIds = DB::table('kelas_siswa')->join('siswa', 'siswa.id', '=', 'kelas_siswa.siswa_id')
+            ->whereIn('kelas_id', $data['kelas'])->where('siswa.status', 'aktif')->distinct()->pluck('siswa.id');
+        $sudahAda = Tagihan::whereIn('siswa_id', $siswaIds)
+            ->where(['jenis' => $data['jenis'], 'periode' => $data['periode']])->pluck('siswa_id');
+        $baru = $siswaIds->diff($sudahAda);
+
+        DB::transaction(fn () => $baru->chunk(500)->each(fn ($ids) => Tagihan::insert($ids->map(fn ($id) => [
+            'siswa_id' => $id,
+            'jenis' => $data['jenis'],
+            'periode' => $data['periode'],
+            'nominal' => $data['nominal'],
+            'jatuh_tempo' => $data['jatuh_tempo'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->values()->all())));
+
+        return back()->with('sukses', "{$baru->count()} tagihan dibuat, {$sudahAda->count()} dilewati karena sudah ada.");
+    }
+
+    public function show(int $tagihan): View
+    {
+        return view('tagihan.show', [
+            'tagihan' => Tagihan::denganTerbayar()->with('siswa', 'pembayaran.petugas')->findOrFail($tagihan),
+        ]);
+    }
+
+    /** Mengubah nominal, misalnya untuk keringanan. */
+    public function update(Request $request, int $tagihan): RedirectResponse
+    {
+        $data = $request->validate(['nominal' => 'required|integer|between:1,1000000000', 'jatuh_tempo' => 'required|date_format:Y-m-d']);
+
+        DB::transaction(function () use ($tagihan, $data) {
+            $terkunci = Tagihan::kunci($tagihan);
+            if ($data['nominal'] < $terkunci->terbayar) {
+                throw ValidationException::withMessages(['nominal' => 'Nominal tidak boleh kurang dari yang sudah dibayar.']);
+            }
+            $terkunci->update($data);
+        });
+
+        return back()->with('sukses', 'Tagihan diperbarui.');
+    }
+
+    public function destroy(Tagihan $tagihan): RedirectResponse
+    {
+        $tagihan->delete();
+
+        return redirect()->route('tagihan.index')->with('sukses', 'Tagihan dihapus.');
+    }
+}

@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Providers;
+
+use App\Enums\Role;
+use App\Models\Kelas;
+use App\Models\Pembayaran;
+use App\Models\Pengajaran;
+use App\Models\Siswa;
+use App\Models\TahunAjaran;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        Model::shouldBeStrict(! $this->app->isProduction());
+        Paginator::defaultView('pagination');
+        Blade::directive('rupiah', fn (string $nilai) => "<?php echo 'Rp '.number_format((int) ($nilai), 0, ',', '.'); ?>");
+
+        $admin = fn (User $u) => $u->role === Role::Admin;
+        $wali = fn (User $u, Siswa $s, TahunAjaran $t) => $u->guru && $s->kelasPada($t)?->wali_guru_id === $u->guru->id;
+
+        Gate::define('isi-absensi', fn (User $u, Kelas $k) => $admin($u) || ($k->tahunAjaran->aktif && $k->diajarOleh($u->guru)));
+        // Guru hanya mengisi nilai semester berjalan selama rapor belum terbit; selain itu hanya bisa dikoreksi admin.
+        Gate::define('isi-nilai', fn (User $u, Pengajaran $p, int $semester) => $admin($u)
+            || ($u->guru && $p->guru_id === $u->guru->id && $p->kelas->tahunAjaran->aktif && $p->kelas->tahunAjaran->semester_aktif === $semester && ! $p->kelas->raporTerbit($semester)));
+        Gate::define('lihat-rapor', fn (User $u, Siswa $s, TahunAjaran $t, int $semester) => $u->lihatSemua() || $wali($u, $s, $t)
+            || ($s->user_id === $u->id && $s->kelasPada($t)?->raporTerbit($semester)));
+        Gate::define('terbitkan-rapor', fn (User $u, Kelas $k, int $semester) => $admin($u)
+            || ($u->guru && $k->wali_guru_id === $u->guru->id && $k->tahunAjaran->aktif && $k->tahunAjaran->semester_aktif === $semester));
+        Gate::define('isi-catatan', fn (User $u, Siswa $s, TahunAjaran $t, int $semester) => $admin($u)
+            || ($t->aktif && $t->semester_aktif === $semester && $wali($u, $s, $t) && ! $s->kelasPada($t)->raporTerbit($semester)));
+        Gate::define('lihat-kuitansi', fn (User $u, Pembayaran $p) => $u->lihatSemua() || $p->tagihan->siswa->user_id === $u->id);
+    }
+}

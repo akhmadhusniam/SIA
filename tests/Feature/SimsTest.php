@@ -1,0 +1,356 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\Absensi;
+use App\Models\Guru;
+use App\Models\Kelas;
+use App\Models\Mapel;
+use App\Models\Nilai;
+use App\Models\Pembayaran;
+use App\Models\Pengajaran;
+use App\Models\Siswa;
+use App\Models\Surat;
+use App\Models\Tagihan;
+use App\Models\TahunAjaran;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class SimsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $kepsek;
+
+    private Guru $wali;
+
+    private Guru $guruLain;
+
+    private TahunAjaran $tahun;
+
+    private Mapel $mapel;
+
+    private Kelas $kelas;
+
+    private Siswa $siswa;
+
+    private Siswa $siswaLain;
+
+    private Pengajaran $pengajaran;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-10-15 08:00');
+
+        $this->admin = User::factory()->create(['role' => Role::Admin]);
+        $this->kepsek = User::factory()->create(['role' => Role::Kepsek]);
+        $this->wali = Guru::factory()->for(User::factory()->state(['role' => Role::Guru]))->create();
+        $this->guruLain = Guru::factory()->for(User::factory()->state(['role' => Role::Guru]))->create();
+        $this->tahun = TahunAjaran::create(['tahun_mulai' => 2026, 'semester_aktif' => 1, 'aktif' => true]);
+        $this->mapel = Mapel::create(['kode' => 'MTK', 'nama' => 'Matematika', 'kkm' => 70, 'urutan' => 1]);
+        $this->kelas = $this->buatKelas('1A', $this->wali);
+        $this->siswa = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create();
+        $this->siswaLain = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create();
+        $this->kelas->siswa()->attach($this->siswa, ['tahun_ajaran_id' => $this->tahun->id]);
+        $this->pengajaran = $this->kelas->pengajaran()->create(['mapel_id' => $this->mapel->id, 'guru_id' => $this->wali->id]);
+    }
+
+    /** Sesi baru per user; middleware auth.session menolak sesi yang berganti pemilik. */
+    public function actingAs($user, $guard = null)
+    {
+        $this->flushSession();
+
+        return parent::actingAs($user, $guard);
+    }
+
+    private function buatKelas(string $nama, Guru $wali): Kelas
+    {
+        return Kelas::create(['tahun_ajaran_id' => $this->tahun->id, 'nama' => $nama, 'tingkat' => 1, 'wali_guru_id' => $wali->id]);
+    }
+
+    private function buatTagihan(int $nominal = 100000): Tagihan
+    {
+        return Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'SPP', 'periode' => '2026-09', 'nominal' => $nominal, 'jatuh_tempo' => '2026-09-10']);
+    }
+
+    private function bayar(Tagihan $tagihan, int $jumlah)
+    {
+        return $this->actingAs($this->admin)->post(route('pembayaran.store', $tagihan), ['tanggal' => '2026-10-15', 'jumlah' => $jumlah, 'metode' => 'tunai']);
+    }
+
+    public function test_semua_halaman_terbuka_untuk_role_yang_berhak_dan_tertutup_untuk_yang_lain(): void
+    {
+        $tagihan = $this->buatTagihan();
+        $this->bayar($tagihan, 40000);
+        $bayar = Pembayaran::first();
+        $this->actingAs($this->admin)->post(route('surat.keterangan', $this->siswa), ['keperluan' => 'beasiswa']);
+        $surat = Surat::first();
+        $this->kelas->update(['rapor_terbit_1' => now()]); // siswa hanya melihat rapor yang sudah terbit
+        $rapor = [$this->siswa, $this->tahun, 1];
+
+        $halaman = [
+            'admin' => [
+                route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
+                route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
+                route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa),
+            ],
+            'admin kepsek' => [
+                route('siswa.index'), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
+                route('tagihan.index', ['status' => 'menunggak', 'kelas_id' => $this->kelas->id, 'q' => 'a']), route('tagihan.show', $tagihan),
+                route('pembayaran.index'), route('surat.index'), route('surat.index', ['arah' => 'keluar']), route('surat.cetak', $surat),
+            ],
+            'admin kepsek guru' => [
+                route('absensi.index'), route('absensi.rekap'), route('nilai.index'), route('nilai.edit', [$this->pengajaran, 1]), route('rapor.index'),
+            ],
+            'admin kepsek guru siswa' => [route('dashboard'), route('password.edit'), route('rapor.show', $rapor)],
+            'admin kepsek siswa' => [route('pembayaran.kuitansi', $bayar)],
+        ];
+        $users = ['admin' => $this->admin, 'kepsek' => $this->kepsek, 'guru' => $this->wali->user, 'siswa' => $this->siswa->user];
+
+        foreach ($halaman as $berhak => $urls) {
+            foreach ($urls as $url) {
+                foreach ($users as $role => $user) {
+                    $harapan = in_array($role, explode(' ', $berhak), true) ? 200 : 403;
+                    $this->assertSame($harapan, $this->actingAs($user)->get($url)->status(), "$role membuka $url");
+                }
+            }
+        }
+    }
+
+    public function test_tamu_diarahkan_ke_login(): void
+    {
+        $this->get(route('siswa.index'))->assertRedirect(route('login'));
+        $this->get(route('login'))->assertOk();
+    }
+
+    public function test_login_dibatasi_dan_akun_nonaktif_ditolak(): void
+    {
+        $kirim = fn (string $password) => $this->post(route('login'), ['username' => $this->admin->username, 'password' => $password]);
+
+        $this->admin->update(['aktif' => false]);
+        $kirim('password')->assertSessionHasErrors('username');
+        $this->assertGuest();
+
+        $this->admin->update(['aktif' => true]);
+        foreach (range(1, 4) as $_) {
+            $kirim('salah');
+        }
+        $kirim('password')->assertSessionHasErrors('username'); // percobaan keenam terkunci
+        $this->assertGuest();
+
+        $this->travel(2)->minutes();
+        $kirim('password')->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->admin);
+    }
+
+    public function test_akun_baru_wajib_ganti_password(): void
+    {
+        $siswa = Siswa::factory()->create(['nis' => '9001']);
+        $this->actingAs($this->admin)->post(route('siswa.akun', $siswa))->assertSessionHas('akunBaru');
+        [[, $username, $password]] = session('akunBaru');
+        $user = User::firstWhere('username', '9001');
+
+        $this->assertSame('9001', $username);
+        $this->assertTrue(Hash::check($password, $user->password));
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('password.edit'));
+        $this->put(route('password.update'), ['password_lama' => $password, 'password' => 'RahasiaBaru1', 'password_confirmation' => 'RahasiaBaru1'])
+            ->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_akun_massal_per_kelas_hanya_untuk_yang_belum_punya(): void
+    {
+        $baru = Siswa::factory()->create();
+        $this->kelas->siswa()->attach($baru, ['tahun_ajaran_id' => $this->tahun->id]);
+
+        $this->actingAs($this->admin)->post(route('kelas.akun', $this->kelas))
+            ->assertSessionHas('akunBaru', fn ($akun) => count($akun) === 1 && $akun[0][1] === $baru->nis);
+    }
+
+    public function test_siswa_nonaktif_kehilangan_akses_login(): void
+    {
+        $this->siswa->update(['status' => 'pindah']);
+
+        $this->assertFalse($this->siswa->user->fresh()->aktif);
+    }
+
+    public function test_admin_tidak_bisa_menonaktifkan_diri_sendiri(): void
+    {
+        $this->actingAs($this->admin)->put(route('akun.toggle', $this->admin))->assertForbidden();
+    }
+
+    public function test_siswa_tidak_bisa_melihat_data_siswa_lain(): void
+    {
+        $this->bayar($this->buatTagihan(), 50000);
+
+        $this->actingAs($this->siswaLain->user);
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 1]))->assertForbidden();
+        $this->get(route('pembayaran.kuitansi', Pembayaran::first()))->assertForbidden();
+    }
+
+    public function test_guru_hanya_mengakses_kelas_yang_diajar(): void
+    {
+        $this->actingAs($this->guruLain->user);
+
+        $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id]))->assertForbidden();
+        $this->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'H']])->assertForbidden();
+        $this->get(route('nilai.edit', [$this->pengajaran, 1]))->assertForbidden();
+        $this->put(route('nilai.update', [$this->pengajaran, 1]), ['nilai' => [$this->siswa->id => ['harian' => 100]]])->assertForbidden();
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 1]))->assertForbidden();
+        $this->put(route('rapor.catatan', [$this->siswa, $this->tahun, 1]), ['catatan' => 'x'])->assertForbidden();
+    }
+
+    public function test_kepsek_hanya_membaca(): void
+    {
+        $this->actingAs($this->kepsek);
+
+        $this->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'H']])->assertForbidden();
+        $this->put(route('nilai.update', [$this->pengajaran, 1]), ['nilai' => [$this->siswa->id => ['harian' => 100]]])->assertForbidden();
+        $this->post(route('pembayaran.store', $this->buatTagihan()), ['tanggal' => '2026-10-15', 'jumlah' => 1, 'metode' => 'tunai'])->assertForbidden();
+        $this->delete(route('siswa.destroy', $this->siswa))->assertForbidden();
+    }
+
+    public function test_absensi_tersimpan_bisa_dikoreksi_dan_mengabaikan_siswa_kelas_lain(): void
+    {
+        $this->actingAs($this->wali->user);
+        $kirim = fn (string $status, string $tanggal = '2026-10-15') => $this->put(route('absensi.store', $this->kelas), [
+            'tanggal' => $tanggal, 'status' => [$this->siswa->id => $status, $this->siswaLain->id => 'A'],
+        ]);
+
+        $kirim('H')->assertSessionHasNoErrors();
+        $kirim('S')->assertSessionHasNoErrors();
+        $this->assertSame(1, Absensi::count());
+        $this->assertDatabaseHas('absensi', ['siswa_id' => $this->siswa->id, 'tanggal' => '2026-10-15', 'status' => 'S']);
+
+        $kirim('H', '2026-10-16')->assertSessionHasErrors('tanggal'); // besok
+        $kirim('H', '2026-06-30')->assertSessionHasErrors('tanggal'); // sebelum tahun ajaran
+    }
+
+    public function test_nilai_akhir_berbobot_dan_kosong_jika_belum_lengkap(): void
+    {
+        $this->actingAs($this->wali->user);
+        $kirim = fn (array $nilai, int $semester = 1) => $this->put(route('nilai.update', [$this->pengajaran, $semester]), [
+            'nilai' => [$this->siswa->id => $nilai, $this->siswaLain->id => ['harian' => 1]],
+        ]);
+
+        $kirim(['harian' => 80, 'sts' => 70])->assertSessionHasNoErrors();
+        $this->assertNull(Nilai::sole()->akhir);
+
+        $kirim(['harian' => 80, 'sts' => 70, 'sas' => 91])->assertSessionHasNoErrors();
+        $this->assertSame(80, Nilai::sole()->akhir); // 40 + 17,5 + 22,75 = 80,25
+
+        $kirim(['harian' => 101])->assertSessionHasErrors();
+        $kirim(['harian' => 90], 2)->assertForbidden(); // bukan semester aktif
+        $this->actingAs($this->admin);
+        $kirim(['harian' => 90], 2)->assertSessionHasNoErrors();
+    }
+
+    public function test_rapor_tetap_menampilkan_nilai_setelah_pindah_kelas(): void
+    {
+        Nilai::create(['siswa_id' => $this->siswa->id, 'mapel_id' => $this->mapel->id, 'tahun_ajaran_id' => $this->tahun->id, 'semester' => 1, 'harian' => 87, 'sts' => 87, 'sas' => 87]);
+        $tujuan = $this->buatKelas('1B', $this->guruLain);
+
+        $this->actingAs($this->admin);
+        $this->delete(route('kelas.siswa.destroy', [$this->kelas, $this->siswa]));
+        $this->post(route('kelas.siswa.store', $tujuan), ['siswa_id' => [$this->siswa->id]])->assertSessionHas('sukses');
+
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 1]))->assertOk()->assertSee('1B')->assertSee('87');
+    }
+
+    public function test_siswa_hanya_bisa_di_satu_kelas_per_tahun_ajaran(): void
+    {
+        $this->actingAs($this->admin)->post(route('kelas.siswa.store', $this->buatKelas('1B', $this->guruLain)), ['siswa_id' => [$this->siswa->id]])
+            ->assertSessionHas('gagal');
+
+        $this->assertSame(1, $this->siswa->kelas()->count());
+    }
+
+    public function test_kelas_baru_mengisi_semua_mapel_dengan_wali(): void
+    {
+        $this->actingAs($this->admin)->post(route('kelas.store'), [
+            'tahun_ajaran_id' => $this->tahun->id, 'nama' => '2A', 'tingkat' => 2, 'wali_guru_id' => $this->guruLain->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($this->guruLain->id, Kelas::firstWhere('nama', '2A')->pengajaran()->sole()->guru_id);
+    }
+
+    public function test_hanya_satu_tahun_ajaran_aktif(): void
+    {
+        $baru = TahunAjaran::create(['tahun_mulai' => 2027]);
+        $this->actingAs($this->admin)->put(route('tahun-ajaran.aktif', $baru), ['semester' => 2])->assertSessionHas('sukses');
+
+        $aktif = TahunAjaran::where('aktif', true)->sole();
+        $this->assertTrue($aktif->is($baru));
+        $this->assertSame(2, $aktif->semester_aktif);
+        $this->actingAs($this->wali->user)->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'H']])->assertForbidden();
+    }
+
+    public function test_tagihan_massal_aman_diulang(): void
+    {
+        $kirim = fn () => $this->actingAs($this->admin)->post(route('tagihan.store'), [
+            'kelas' => [$this->kelas->id], 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 150000, 'jatuh_tempo' => '2026-10-10',
+        ])->assertSessionHas('sukses');
+
+        $kirim();
+        $kirim();
+        $this->assertSame([$this->siswa->id], Tagihan::pluck('siswa_id')->all());
+    }
+
+    public function test_pembayaran_tidak_boleh_melebihi_sisa_dan_pembatalan_mengembalikan_sisa(): void
+    {
+        $tagihan = $this->buatTagihan(100000);
+        $sisa = fn () => Tagihan::denganTerbayar()->find($tagihan->id)->sisa;
+
+        $this->bayar($tagihan, 60000)->assertSessionHasNoErrors();
+        $this->bayar($tagihan, 40001)->assertSessionHasErrors('jumlah');
+        $this->assertSame(40000, $sisa());
+        $this->assertSame(40000, Tagihan::totalSisa(Tagihan::query()));
+        $this->put(route('tagihan.update', $tagihan), ['nominal' => 59999, 'jatuh_tempo' => '2026-09-10'])->assertSessionHasErrors('nominal');
+
+        $this->bayar($tagihan, 40000)->assertSessionHasNoErrors();
+        $this->assertSame(0, $sisa());
+        $this->assertSame(1, Tagihan::lunas()->count());
+        $this->assertSame(0, Tagihan::belumLunas()->count());
+
+        $bayar = Pembayaran::latest('id')->first();
+        $this->put(route('pembayaran.batal', $bayar), [])->assertSessionHasErrors('alasan_batal');
+        $this->put(route('pembayaran.batal', $bayar), ['alasan_batal' => 'salah input'])->assertSessionHas('sukses');
+        $this->put(route('pembayaran.batal', $bayar), ['alasan_batal' => 'lagi'])->assertSessionHas('gagal');
+        $this->assertSame(40000, $sisa());
+        $this->get(route('pembayaran.kuitansi', $bayar))->assertSee('DIBATALKAN');
+    }
+
+    public function test_data_yang_punya_riwayat_tidak_bisa_dihapus(): void
+    {
+        $tagihan = $this->buatTagihan();
+        $this->bayar($tagihan, 1000);
+
+        $this->delete(route('tagihan.destroy', $tagihan))->assertSessionHas('gagal');
+        $this->delete(route('siswa.destroy', $this->siswa))->assertSessionHas('gagal');
+        $this->assertModelExists($this->siswa->user);
+        $this->delete(route('siswa.destroy', $this->siswaLain))->assertSessionHas('sukses');
+        $this->assertDatabaseMissing('users', ['id' => $this->siswaLain->user_id]);
+    }
+
+    public function test_nomor_surat_berurutan_per_arah_dan_tahun(): void
+    {
+        $this->actingAs($this->admin);
+        $kirim = fn (array $data) => $this->post(route('surat.store'), ['tanggal' => '2026-10-15', 'pihak' => 'Dinas', 'perihal' => 'Undangan', ...$data]);
+
+        $kirim(['arah' => 'masuk'])->assertSessionHasErrors('nomor_surat');
+        $kirim(['arah' => 'masuk', 'nomor_surat' => 'X/1']);
+        $kirim(['arah' => 'keluar']);
+        $this->post(route('surat.keterangan', $this->siswa), ['keperluan' => 'beasiswa']);
+        $kirim(['arah' => 'keluar', 'tanggal' => '2027-01-02']);
+
+        $kode = config('sekolah.kode');
+        $this->assertSame(['X/1', "001/$kode/X/2026", "002/$kode/X/2026", "001/$kode/I/2027"], Surat::orderBy('id')->pluck('nomor_surat')->all());
+        $this->get(route('surat.cetak', Surat::whereNotNull('siswa_id')->sole()))->assertSee('beasiswa')->assertSee('kelas 1A');
+    }
+}

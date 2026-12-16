@@ -12,6 +12,19 @@ Laravel 12, Blade, MariaDB. Modul: data master, jadwal, absensi siswa dan guru, 
 
 Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap kali).
 
+### Memasang lewat `database/sia.sql`
+
+Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, dan tagihan):
+
+1. Di phpMyAdmin, buka tab Import, pilih `database/sia.sql`, lalu jalankan. Atau di Command Prompt, dari folder proyek:
+
+       C:\xampp\mysql\bin\mysql.exe -u root < database\sia.sql
+
+2. `php artisan migrate`, untuk menambahkan tabel yang lebih baru dari berkas SQL. Jangan memakai `--seed`, karena datanya sudah ada.
+3. Masuk sebagai `admin` dengan password `password`, lalu ganti passwordnya. Akun contoh lain (`kepsek`, `1001`, `1002`, `26101`) memakai password yang sama.
+
+Database `sia` dibuat otomatis jika belum ada. Jika tabelnya sudah ada, impor berhenti dengan galat dan data lama tidak ditimpa.
+
 ## Hak akses
 
 | Peran | Akses |

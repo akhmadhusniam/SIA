@@ -324,7 +324,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -520,8 +520,9 @@ CREATE TABLE `pengeluaran` (
 CREATE TABLE `pindah_kas` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tanggal` date NOT NULL,
-  `arah` enum('setor','tarik') NOT NULL,
+  `arah` enum('setor','tarik','antar') NOT NULL,
   `sumber_dana` varchar(30) NOT NULL,
+  `ke_sumber_dana` varchar(30) DEFAULT NULL,
   `jumlah` int(10) unsigned NOT NULL,
   `keterangan` varchar(255) DEFAULT NULL,
   `dicatat_oleh` bigint(20) unsigned NOT NULL,
@@ -788,7 +789,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',5);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',5),(12,'2026_12_17_000005_add_pindah_antar_rekening',6);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --

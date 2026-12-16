@@ -59,6 +59,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 600; font-size: .9rem; padding: 0; }
 .status { display: flex; gap: .9rem; }
 .masuk { max-width: 400px; margin: 12vh auto; padding: 0 1rem; }
+/* Tujuan hanya perlu untuk pindah antar-rekening. */
+form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
 .publik { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
 .publik h1 { margin: .25rem 0 1rem; }
 .minggu { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
@@ -97,7 +99,7 @@ legend { font-weight: 600; font-size: .9rem; padding: 0; }
     .kerangka { display: block; }
     .minggu { grid-template-columns: repeat(3, 1fr); }
     .gulir { overflow: visible; }
-    .gulir table { font-size: .72rem; }
+    .gulir table { font-size: .68rem; }
     .gulir th, .gulir td, .gulir .lencana { padding: .3rem; font-size: inherit; }
     .kartu { padding: .75rem; }
     .isi { padding: 0; max-width: none; }

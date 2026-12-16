@@ -24,9 +24,10 @@ class KasController extends Controller
         $sumber = $f['sumber'] ?? null;
         $tempat = $f['tempat'] ?? null;
 
-        // Setor dan tarik hanya berarti untuk satu tempat; pada gabungan keduanya saling meniadakan.
+        // Perpindahan yang kedua sisinya ikut tampil saling meniadakan, jadi disembunyikan:
+        // setor/tarik kecuali menyaring tempat, antar-rekening kecuali menyaring tempat atau sumber dana.
         $query = Kas::mutasi()->when($sumber, fn ($q) => $q->where('sumber_dana', $sumber))
-            ->when($tempat, fn ($q) => $q->where('tempat', $tempat), fn ($q) => $q->where('jenis', '<>', 'pindah'));
+            ->when($tempat, fn ($q) => $q->where('tempat', $tempat), fn ($q) => $q->whereNotIn('jenis', $sumber ? ['pindah'] : ['pindah', 'antar']));
         $saldoAwal = $saldo = (int) (clone $query)->where('tanggal', '<', $rentang[0])->sum(DB::raw('masuk - keluar'));
         $mutasi = $query->whereBetween('tanggal', $rentang)
             ->orderBy('tanggal')->orderBy('urutan')->orderBy('id')->get()

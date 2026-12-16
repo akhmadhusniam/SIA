@@ -300,9 +300,9 @@ class ModulLanjutanTest extends TestCase
         $this->put(route('kas.batal', $salah), ['alasan_batal' => 'Lagi'])->assertSessionHas('gagal');
 
         $this->assertSame([
-            'BOS' => ['awal' => 1000000, 'masuk' => 0, 'keluar' => 400000, 'tunai' => -400000, 'transfer' => 1000000, 'akhir' => 600000],
-            'SPP/Komite' => ['awal' => 100000, 'masuk' => 250000, 'keluar' => 30000, 'tunai' => 320000, 'transfer' => 0, 'akhir' => 320000],
-            'Lainnya' => ['awal' => 0, 'masuk' => 0, 'keluar' => 0, 'tunai' => 0, 'transfer' => 0, 'akhir' => 0],
+            'BOS' => ['awal' => 1000000, 'masuk' => 0, 'keluar' => 400000, 'pindah' => 0, 'tunai' => -400000, 'transfer' => 1000000, 'akhir' => 600000],
+            'SPP/Komite' => ['awal' => 100000, 'masuk' => 250000, 'keluar' => 30000, 'pindah' => 0, 'tunai' => 320000, 'transfer' => 0, 'akhir' => 320000],
+            'Lainnya' => ['awal' => 0, 'masuk' => 0, 'keluar' => 0, 'pindah' => 0, 'tunai' => 0, 'transfer' => 0, 'akhir' => 0],
         ], Kas::ringkasan('2026-10-01', '2026-10-31')->all());
 
         // Saldo berjalan di baris terakhir harus sama dengan saldo akhir.
@@ -336,7 +336,7 @@ class ModulLanjutanTest extends TestCase
         $this->get(route('kas.pindah'))->assertOk()->assertSee('Dibatalkan: Dobel');
 
         $ringkasan = Kas::ringkasan('2026-10-01', '2026-10-31');
-        $this->assertSame(['awal' => 0, 'masuk' => 1000000, 'keluar' => 0, 'tunai' => 350000, 'transfer' => 650000, 'akhir' => 1000000], $ringkasan['BOS']);
+        $this->assertSame(['awal' => 0, 'masuk' => 1000000, 'keluar' => 0, 'pindah' => 0, 'tunai' => 350000, 'transfer' => 650000, 'akhir' => 1000000], $ringkasan['BOS']);
         $this->assertSame([10000, 20000], [$ringkasan['SPP/Komite']['tunai'], $ringkasan['SPP/Komite']['transfer']]);
 
         // Gabungan menyembunyikan setor/tarik; per tempat menampilkannya, dan saldonya sama dengan ringkasan.
@@ -357,5 +357,42 @@ class ModulLanjutanTest extends TestCase
         $this->travelTo('2026-11-03 08:00');
         $this->get(route('kas.index', ['tempat' => 'tunai']))->assertViewHas('saldoAwal', 360000);
         $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1033000);
+    }
+
+    public function test_pindah_antar_rekening_menggeser_sumber_dana_bukan_total(): void
+    {
+        $this->actingAs($this->admin);
+        $terima = fn (string $sumber, int $jumlah) => $this->post(route('kas.store'), ['tanggal' => '2026-10-01', 'sumber_dana' => $sumber, 'metode' => 'transfer', 'uraian' => 'Saldo awal', 'jumlah' => $jumlah])->assertSessionHasNoErrors();
+        $terima('BOS', 1000);
+        $terima('SPP/Komite', 500);
+        $pindah = fn (array $ubah = []) => $this->post(route('kas.pindah'), [...['tanggal' => '2026-10-02', 'arah' => 'antar', 'sumber_dana' => 'SPP/Komite', 'ke_sumber_dana' => 'BOS', 'jumlah' => 200], ...$ubah]);
+        $pindah()->assertSessionHasNoErrors();
+        $pindah(['ke_sumber_dana' => ''])->assertSessionHasErrors('ke_sumber_dana');
+        $pindah(['ke_sumber_dana' => 'SPP/Komite'])->assertSessionHasErrors('ke_sumber_dana');
+        $pindah(['ke_sumber_dana' => 'Lainnya'])->assertSessionHasErrors('ke_sumber_dana'); // rekeningnya sama
+        $pindah(['jumlah' => 50])->assertSessionHasNoErrors();
+        $this->put(route('kas.pindah.batal', PindahKas::where('jumlah', 50)->sole()), ['alasan_batal' => 'Dobel'])->assertSessionHas('sukses');
+        $pindah(['arah' => 'tarik', 'jumlah' => 30])->assertSessionHasNoErrors(); // tujuan yang tersisa di formulir diabaikan
+        $this->assertNull(PindahKas::where('arah', 'tarik')->sole()->ke_sumber_dana);
+        $this->get(route('kas.pindah'))->assertOk()->assertSee('Rekening Komite ke Rekening BOS');
+
+        $r = Kas::ringkasan('2026-10-01', '2026-10-31');
+        $this->assertSame(['awal' => 0, 'masuk' => 1000, 'keluar' => 0, 'pindah' => 200, 'tunai' => 0, 'transfer' => 1200, 'akhir' => 1200], $r['BOS']);
+        $this->assertSame(['awal' => 0, 'masuk' => 500, 'keluar' => 0, 'pindah' => -200, 'tunai' => 30, 'transfer' => 270, 'akhir' => 300], $r['SPP/Komite']);
+
+        // Untuk setiap saringan, saldo berjalan terakhir harus sama dengan ringkasannya.
+        $saldo = fn (array $filter, int $jumlah, int $akhir) => $this->get(route('kas.index', $filter))->assertOk()
+            ->assertViewHas('mutasi', fn ($m) => $m->count() === $jumlah && $m->last()->saldo === $akhir);
+        $saldo([], 2, 1500);
+        $saldo(['sumber' => 'BOS'], 2, 1200);
+        $saldo(['sumber' => 'SPP/Komite'], 2, 300);
+        $saldo(['tempat' => 'bos'], 2, 1200);
+        $saldo(['tempat' => 'komite'], 3, 270);
+        $saldo(['tempat' => 'tunai'], 1, 30);
+
+        $this->travelTo('2026-11-03 08:00');
+        $this->assertSame([1200, 0, 1200], array_values(array_intersect_key(Kas::ringkasan('2026-11-01', '2026-11-30')['BOS'], array_flip(['awal', 'pindah', 'akhir']))));
+        $this->get(route('kas.index', ['sumber' => 'SPP/Komite']))->assertViewHas('saldoAwal', 300);
+        $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1500)->assertDontSee('Pindah</th>', false);
     }
 }

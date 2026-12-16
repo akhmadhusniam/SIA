@@ -61,7 +61,8 @@ Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening
 memakai, catat saldo awal tiap sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan: satu catatan untuk
 uang tunai, satu untuk uang di bank.
 
-Uang yang disetor ke bank atau ditarik dari bank dicatat di Buku Kas > Setor/tarik bank, bukan sebagai penerimaan atau pengeluaran.
+Uang yang disetor ke bank, ditarik dari bank, atau dipindah antar-rekening dicatat di Buku Kas > Setor, tarik, pindah, bukan sebagai
+penerimaan atau pengeluaran. Pindah antar-rekening juga memindahkan saldo ke sumber dana tujuan.
 
 Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di Rekening Komite. Aturannya di `app/Support/Kas.php`.
 

@@ -32,7 +32,7 @@ return [
 
     'attributes' => [
         'kepala' => 'nama kepala sekolah', 'kepala_nip' => 'NIP kepala sekolah', 'kota' => 'kota/kabupaten',
-        'pengajaran_id' => 'mata pelajaran', 'mulai' => 'jam mulai', 'selesai' => 'jam selesai', 'sumber_dana' => 'sumber dana',
+        'pengajaran_id' => 'mata pelajaran', 'mulai' => 'jam mulai', 'selesai' => 'jam selesai', 'sumber_dana' => 'sumber dana', 'ke_sumber_dana' => 'sumber dana tujuan',
         'akta' => 'akta kelahiran', 'kk' => 'kartu keluarga',
         'asal_sekolah' => 'asal TK/PAUD', 'nomor' => 'nomor pendaftaran', 'tahun_perolehan' => 'tahun perolehan', 'tahun_dibuka' => 'tahun ajaran',
         'baik' => 'jumlah baik', 'rusak_ringan' => 'jumlah rusak ringan', 'rusak_berat' => 'jumlah rusak berat',

@@ -369,7 +369,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -441,10 +441,13 @@ CREATE TABLE `pendaftar` (
   `nama` varchar(255) NOT NULL,
   `nisn` varchar(10) DEFAULT NULL,
   `jenis_kelamin` enum('L','P') NOT NULL,
+  `agama` varchar(40) DEFAULT NULL,
   `tempat_lahir` varchar(255) NOT NULL,
   `tanggal_lahir` date NOT NULL,
   `alamat` varchar(500) NOT NULL,
   `asal_sekolah` varchar(255) DEFAULT NULL,
+  `nama_ayah` varchar(255) DEFAULT NULL,
+  `nama_ibu` varchar(255) DEFAULT NULL,
   `nama_wali` varchar(255) NOT NULL,
   `telepon_wali` varchar(20) NOT NULL,
   `akta` varchar(255) DEFAULT NULL,
@@ -875,7 +878,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2),(15,'2026_12_18_000003_add_jenis_ke_surat',3),(16,'2026_12_18_000004_create_kokurikuler_tables',4),(17,'2026_12_18_000005_add_agama_dan_orang_tua_ke_siswa',5);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2),(15,'2026_12_18_000003_add_jenis_ke_surat',3),(16,'2026_12_18_000004_create_kokurikuler_tables',4),(17,'2026_12_18_000005_add_agama_dan_orang_tua_ke_siswa',5),(18,'2026_12_18_000006_add_agama_dan_orang_tua_ke_pendaftar',6);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --
@@ -902,7 +905,7 @@ INSERT INTO `pembayaran` VALUES (1,1,'2026-10-05',75000,'transfer',1,NULL,NULL,N
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `pendaftar` DISABLE KEYS */;
-INSERT INTO `pendaftar` VALUES (1,2,'Tantri Nashiruddin',NULL,'P','Jambi','2020-08-13','Gg. Sumpah Pemuda No. 294','TK Pertiwi','Kasusra Wasita','087340855343',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(2,2,'Tira Padmasari',NULL,'P','Bandar Lampung','2020-10-07','Psr. Sutarjo No. 215',NULL,'Cindy Devi Rahayu','085548598874',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(3,2,'Kalim Siregar',NULL,'L','Mojokerto','2020-12-30','Gg. Ciumbuleuit No. 904','TK Harapan Bunda','Indah Mardhiyah','089463790515',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(4,2,'Damar Purnawati',NULL,'L','Jayapura','2020-05-30','Ki. Orang No. 322',NULL,'Ami Ratih Wastuti','084371004775',NULL,NULL,'ditolak',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(5,2,'Siti Prakasa',NULL,'P','Surabaya','2020-09-23','Dk. Salatiga No. 443','RA Al-Hidayah','Salsabila Aryani','089116205880',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(6,2,'Setya Laksita',NULL,'L','Manado','2020-06-17','Jr. Gajah No. 95','TK Harapan Bunda','Amelia Mardhiyah','084159018637',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(7,2,'Fitria Widiastuti',NULL,'P','Subulussalam','2020-06-01','Jln. Yohanes No. 486','TK Harapan Bunda','Sidiq Situmorang','082388847631',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53'),(8,2,'Rahmi Rahmawati',NULL,'P','Sorong','2020-04-22','Jln. Dago No. 713','TK Harapan Bunda','Fathonah Maryati','082915894840',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 05:10:53');
+INSERT INTO `pendaftar` VALUES (1,2,'Tantri Nashiruddin',NULL,'P','Buddha','Jambi','2020-08-13','Gg. Sumpah Pemuda No. 294','TK Pertiwi','Kasusra Wasita','Ilsa Widiastuti M.M.','Kasusra Wasita','087340855343',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(2,2,'Tira Padmasari',NULL,'P','Islam','Bandar Lampung','2020-10-07','Psr. Sutarjo No. 215',NULL,'Cindy Devi Rahayu','Salsabila Mila Wijayanti S.Pt','Cindy Devi Rahayu','085548598874',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(3,2,'Kalim Siregar',NULL,'L','Kristen','Mojokerto','2020-12-30','Gg. Ciumbuleuit No. 904','TK Harapan Bunda','Indah Mardhiyah','Hana Hartati','Indah Mardhiyah','089463790515',NULL,NULL,'diterima',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(4,2,'Damar Purnawati',NULL,'L','Hindu','Jayapura','2020-05-30','Ki. Orang No. 322',NULL,'Ami Ratih Wastuti','Farhunnisa Oliva Yuliarti S.E.','Ami Ratih Wastuti','084371004775',NULL,NULL,'ditolak',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(5,2,'Siti Prakasa',NULL,'P','Islam','Surabaya','2020-09-23','Dk. Salatiga No. 443','RA Al-Hidayah','Salsabila Aryani','Eka Rahimah','Salsabila Aryani','089116205880',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(6,2,'Setya Laksita',NULL,'L','Islam','Manado','2020-06-17','Jr. Gajah No. 95','TK Harapan Bunda','Amelia Mardhiyah','Faizah Wastuti','Amelia Mardhiyah','084159018637',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(7,2,'Fitria Widiastuti',NULL,'P','Buddha','Subulussalam','2020-06-01','Jln. Yohanes No. 486','TK Harapan Bunda','Sidiq Situmorang','Ratih Hani Anggraini','Sidiq Situmorang','082388847631',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50'),(8,2,'Rahmi Rahmawati',NULL,'P','Buddha','Sorong','2020-04-22','Jln. Dago No. 713','TK Harapan Bunda','Fathonah Maryati','Sari Wahyuni','Fathonah Maryati','082915894840',NULL,NULL,'baru',NULL,'2026-12-17 05:10:53','2026-12-17 06:30:50');
 /*!40000 ALTER TABLE `pendaftar` ENABLE KEYS */;
 
 --
@@ -1001,7 +1004,7 @@ INSERT INTO `tahun_ajaran` VALUES (1,2026,1,1,'2026-12-17 04:54:24','2026-12-17 
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'Administrator','admin','$2y$12$xEryB7agxlMbtbywa6oDueH0HReIqjW7O1O5LUU08WhjHRDbHfdFC','admin',1,0,NULL,'2026-12-17 04:54:24','2026-12-17 05:07:47'),(2,'Kepala Sekolah Demo','kepsek','$2y$12$VNSRR5aWpEuTBxnCTJ5LAOUJLq2Hk2RWjIqluxbCLqcvwwTGG36/2','kepsek',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(3,'Warji Siregar, S.Pd.','1002','$2y$12$dQCFk0BepR00Fa69XMtr0.ZZtvWEDnkK2YuGSEXFmu2vUhcnQj9Gi','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(4,'Karimah Andriani, S.Pd.','1001','$2y$12$HMh4p6GAQtg6pJdrktgDderVIgBy9460X/.yb0clxOKIOKds/f/4S','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(5,'Betania Hutagalung','26101','$2y$12$TdjD/ZqTPjaYQfMFwJp9lOCnxgBOddo2a.l8cVs2ClbMY2TzaJGiG','siswa',1,0,NULL,'2026-12-17 05:10:50','2026-12-17 05:10:50');
+INSERT INTO `users` VALUES (1,'Administrator','admin','$2y$12$t0Q2vcijQ.zkOX1kOF/5VeZz3uT9h3fNf/cm0Ix88Pw29jaxikO4i','admin',1,0,NULL,'2026-12-17 04:54:24','2026-12-17 05:07:47'),(2,'Kepala Sekolah Demo','kepsek','$2y$12$VNSRR5aWpEuTBxnCTJ5LAOUJLq2Hk2RWjIqluxbCLqcvwwTGG36/2','kepsek',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(3,'Warji Siregar, S.Pd.','1002','$2y$12$dQCFk0BepR00Fa69XMtr0.ZZtvWEDnkK2YuGSEXFmu2vUhcnQj9Gi','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(4,'Karimah Andriani, S.Pd.','1001','$2y$12$HMh4p6GAQtg6pJdrktgDderVIgBy9460X/.yb0clxOKIOKds/f/4S','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(5,'Betania Hutagalung','26101','$2y$12$TdjD/ZqTPjaYQfMFwJp9lOCnxgBOddo2a.l8cVs2ClbMY2TzaJGiG','siswa',1,0,NULL,'2026-12-17 05:10:50','2026-12-17 05:10:50');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

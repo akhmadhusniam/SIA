@@ -51,7 +51,7 @@ Memulihkan (**menimpa data sekarang**): ekstrak zip, impor `database.sql` ke dat
 
 ## PPDB
 
-Tambahkan tahun ajaran baru (tidak perlu diaktifkan), lalu buka pendaftaran di menu PPDB. Orang tua mengisi formulir di `/ppdb/daftar` tanpa login.
+Tambahkan tahun ajaran baru (tidak perlu diaktifkan), lalu buka pendaftaran di menu PPDB. Orang tua mengisi formulir di `/ppdb/daftar` tanpa login; agama dan nama ibu kandung wajib diisi.
 Pendaftar yang diterima diberi NIS saat daftar ulang dan menjadi siswa. Lakukan daftar ulang setelah tahun ajaran lama selesai,
 karena siswa baru langsung dihitung sebagai siswa aktif.
 

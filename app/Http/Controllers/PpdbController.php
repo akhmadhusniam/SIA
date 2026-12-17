@@ -34,6 +34,9 @@ class PpdbController extends Controller
             'nama' => ['required', 'string', 'max:255', Rule::unique('pendaftar')->where('tahun_ajaran_id', $tahun->id)->where('tanggal_lahir', $request->string('tanggal_lahir')->toString())],
             'nisn' => 'nullable|digits:10', // keunikan terhadap siswa diperiksa saat daftar ulang, bukan diumumkan ke publik
             'telepon_wali' => 'required|string|max:20',
+            // Di data siswa tidak wajib demi data lama; pendaftar baru wajib mengisi agama dan nama ibu kandung.
+            'agama' => ['required', Rule::in(Siswa::AGAMA)],
+            'nama_ibu' => 'required|string|max:255',
             'asal_sekolah' => 'nullable|string|max:255',
             ...array_fill_keys(array_keys(Pendaftar::BERKAS), 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120'),
         ], ['nama.unique' => 'Anak dengan nama dan tanggal lahir ini sudah terdaftar. Hubungi sekolah jika nomor pendaftarannya hilang.']);
@@ -81,11 +84,11 @@ class PpdbController extends Controller
             ->orderBy('id');
 
         if ($request->boolean('ekspor')) {
-            $judul = ['Nomor', 'Tanggal Daftar', 'Nama', 'NISN', 'L/P', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Asal Sekolah', 'Nama Wali', 'Telepon Wali', 'Status', 'NIS'];
+            $judul = ['Nomor', 'Tanggal Daftar', 'Nama', 'NISN', 'L/P', 'Agama', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Asal Sekolah', 'Nama Ayah', 'Nama Ibu', 'Nama Wali', 'Telepon Wali', 'Status', 'NIS'];
 
             return Excel::unduh('pendaftar', $judul, $query->get()->map(fn (Pendaftar $p) => [
-                $p->nomor, $p->created_at->toDateTimeImmutable(), $p->nama, $p->nisn, $p->jenis_kelamin, $p->tempat_lahir, $p->tanggal_lahir,
-                $p->alamat, $p->asal_sekolah, $p->nama_wali, $p->telepon_wali, Pendaftar::STATUS[$p->status], $p->siswa?->nis,
+                $p->nomor, $p->created_at->toDateTimeImmutable(), $p->nama, $p->nisn, $p->jenis_kelamin, $p->agama, $p->tempat_lahir, $p->tanggal_lahir,
+                $p->alamat, $p->asal_sekolah, $p->nama_ayah, $p->nama_ibu, $p->nama_wali, $p->telepon_wali, Pendaftar::STATUS[$p->status], $p->siswa?->nis,
             ]));
         }
 
@@ -132,7 +135,7 @@ class PpdbController extends Controller
         DB::transaction(function () use ($request, $pendaftar) {
             $p = Pendaftar::whereKey($pendaftar->id)->where('status', 'diterima')->whereNull('siswa_id')->lockForUpdate()->firstOrFail();
             $data = Validator::make([
-                ...$p->only('nama', 'nisn', 'jenis_kelamin', 'tempat_lahir', 'alamat', 'nama_wali', 'telepon_wali'),
+                ...$p->only('nama', 'nisn', 'jenis_kelamin', 'agama', 'tempat_lahir', 'alamat', 'nama_ayah', 'nama_ibu', 'nama_wali', 'telepon_wali'),
                 'tanggal_lahir' => $p->tanggal_lahir->toDateString(),
                 'nis' => $request->input('nis'),
                 'status' => 'aktif',

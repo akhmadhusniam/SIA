@@ -3,9 +3,13 @@
 namespace App\Support;
 
 use App\Models\Pengeluaran;
+use Closure;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Saldo selalu dihitung dari transaksi, tidak disimpan, jadi pembatalan langsung ikut terhitung. */
 class Kas
@@ -77,6 +81,42 @@ class Kas
                 'tunai' => (int) $b?->tunai, 'transfer' => (int) $b?->transfer, 'akhir' => $awal + $masuk - $keluar + $pindah,
             ]];
         });
+    }
+
+    /**
+     * Pembungkus setiap perubahan yang mengurangi saldo, termasuk pembatalan uang masuk. Dibatalkan dengan exception jika
+     * saldo akhir hari menjadi minus, pada tanggal itu atau sesudahnya. Kunci mencegah dua petugas memakai saldo yang sama.
+     */
+    public static function kurangi(string $sumberDana, string $metode, string $tanggal, Closure $ubah): mixed
+    {
+        return Cache::lock('kas', 10)->block(5, fn () => DB::transaction(function () use ($sumberDana, $metode, $tanggal, $ubah) {
+            if ($hasil = $ubah()) {
+                self::pastikanCukup($sumberDana, $metode, $tanggal);
+            }
+
+            return $hasil;
+        }));
+    }
+
+    private static function pastikanCukup(string $sumberDana, string $metode, string $sejak): void
+    {
+        $saldo = $terendah = 0;
+        $pada = $sejak;
+        $harian = self::mutasi()->where('sumber_dana', $sumberDana)->where('metode', $metode)
+            ->groupBy('tanggal')->orderBy('tanggal')->selectRaw('tanggal, sum(masuk - keluar) as selisih')->pluck('selisih', 'tanggal');
+        foreach ($harian as $tanggal => $selisih) {
+            $saldo += (int) $selisih;
+            if ($tanggal >= $sejak && $saldo < $terendah) {
+                [$terendah, $pada] = [$saldo, $tanggal];
+            }
+        }
+
+        if ($terendah < 0) {
+            throw ValidationException::withMessages(['saldo' => sprintf(
+                'Saldo tidak cukup: dana %s di %s akan minus Rp %s pada %s.', $sumberDana, self::TEMPAT[self::tempat($metode, $sumberDana)],
+                number_format(-$terendah, 0, ',', '.'), Carbon::parse($pada)->translatedFormat('j F Y'),
+            )]);
+        }
     }
 
     /** Saldo akhir dari ringkasan() dikelompokkan menurut tempat uangnya. */

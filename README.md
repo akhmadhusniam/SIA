@@ -63,6 +63,9 @@ Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening
 memakai, catat saldo awal tiap sumber dana sebagai penerimaan di menu Buku Kas, bertanggal hari pertama pencatatan: satu catatan untuk
 uang tunai, satu untuk uang di bank.
 
+Pengeluaran, pindah kas, dan pembatalan uang masuk ditolak jika membuat saldo minus, dihitung per sumber dana dan per tempat sejak tanggal
+transaksinya. Jadi saldo awal harus dicatat sebelum pengeluaran pertama.
+
 Uang yang disetor ke bank, ditarik dari bank, atau dipindah antar-rekening dicatat di Buku Kas > Setor, tarik, pindah, bukan sebagai
 penerimaan atau pengeluaran. Pindah antar-rekening juga memindahkan saldo ke sumber dana tujuan.
 

@@ -33,7 +33,7 @@ class PindahKasController extends Controller
         } elseif (Kas::tempat('transfer', $data['sumber_dana']) === Kas::tempat('transfer', $data['ke_sumber_dana'])) {
             throw ValidationException::withMessages(['ke_sumber_dana' => 'Rekening asal dan tujuan harus berbeda.']);
         }
-        PindahKas::create([...$data, 'dicatat_oleh' => $request->user()->id]);
+        Kas::kurangi($data['sumber_dana'], $data['arah'] === 'setor' ? 'tunai' : 'transfer', $data['tanggal'], fn () => PindahKas::create([...$data, 'dicatat_oleh' => $request->user()->id]));
 
         return back()->with('sukses', PindahKas::ARAH[$data['arah']].' tercatat.');
     }
@@ -41,8 +41,9 @@ class PindahKasController extends Controller
     public function batal(Request $request, PindahKas $pindahKas): RedirectResponse
     {
         $data = $request->validate(['alasan_batal' => 'required|string|max:255']);
-        $diubah = PindahKas::whereKey($pindahKas->id)->whereNull('dibatalkan_at')
-            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]);
+        // Yang berkurang saat dibatalkan adalah tempat tujuannya.
+        $diubah = Kas::kurangi($pindahKas->ke_sumber_dana ?? $pindahKas->sumber_dana, $pindahKas->arah === 'tarik' ? 'tunai' : 'transfer', $pindahKas->tanggal->toDateString(), fn () => PindahKas::whereKey($pindahKas->id)->whereNull('dibatalkan_at')
+            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]));
 
         return $diubah
             ? back()->with('sukses', 'Catatan dibatalkan.')

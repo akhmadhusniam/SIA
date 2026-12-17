@@ -229,6 +229,7 @@ class ModulLanjutanTest extends TestCase
     {
         $kirim = fn (int $jumlah) => $this->post(route('pengeluaran.store'), ['tanggal' => '2026-10-10', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => "Kertas {$jumlah}", 'jumlah' => $jumlah]);
         $this->actingAs($this->admin);
+        Penerimaan::create(['tanggal' => '2026-10-01', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => 'Saldo awal', 'jumlah' => 120000, 'dicatat_oleh' => $this->admin->id]);
         $kirim(50000)->assertSessionHasNoErrors();
         $kirim(70000)->assertSessionHasNoErrors();
         $kirim(0)->assertSessionHasErrors('jumlah');
@@ -357,6 +358,47 @@ class ModulLanjutanTest extends TestCase
         $this->travelTo('2026-11-03 08:00');
         $this->get(route('kas.index', ['tempat' => 'tunai']))->assertViewHas('saldoAwal', 360000);
         $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1033000);
+    }
+
+    public function test_perubahan_yang_membuat_saldo_minus_ditolak(): void
+    {
+        $this->actingAs($this->admin);
+        $terima = fn (string $tanggal, string $metode, int $jumlah) => $this->post(route('kas.store'), ['tanggal' => $tanggal, 'sumber_dana' => 'SPP/Komite', 'metode' => $metode, 'uraian' => "Terima {$jumlah}", 'jumlah' => $jumlah])->assertSessionHasNoErrors();
+        $belanja = fn (string $tanggal, int $jumlah, array $ubah = []) => $this->post(route('pengeluaran.store'), [...['tanggal' => $tanggal, 'kategori' => 'ATK', 'sumber_dana' => 'SPP/Komite', 'metode' => 'tunai', 'uraian' => 'Kertas', 'jumlah' => $jumlah], ...$ubah]);
+        $pindah = fn (array $data) => $this->post(route('kas.pindah'), ['tanggal' => '2026-10-10', 'sumber_dana' => 'SPP/Komite', ...$data]);
+        $batal = fn (string $rute, $catatan) => $this->put(route($rute, $catatan), ['alasan_batal' => 'Salah']);
+
+        $terima('2026-10-02', 'tunai', 100);
+        $belanja('2026-10-01', 10)->assertSessionHasErrors('saldo'); // uangnya belum ada pada tanggal itu
+        $belanja('2026-10-05', 101)->assertSessionHasErrors(['saldo' => 'Saldo tidak cukup: dana SPP/Komite di Kas tunai akan minus Rp 1 pada 5 Oktober 2026.']);
+        $belanja('2026-10-05', 10, ['metode' => 'transfer'])->assertSessionHasErrors('saldo'); // tempat lain tidak ikut dihitung
+        $belanja('2026-10-05', 10, ['sumber_dana' => 'BOS'])->assertSessionHasErrors('saldo');
+        $belanja('2026-10-05', 100)->assertSessionHasNoErrors(); // tepat habis
+        $belanja('2026-10-03', 1)->assertSessionHasErrors('saldo'); // bertanggal mundur, saldo tanggal 5 ikut minus
+        $this->assertSame(1, Pengeluaran::count());
+
+        $batal('kas.batal', Penerimaan::sole())->assertSessionHasErrors('saldo');
+        $this->assertNull(Penerimaan::sole()->dibatalkan_at);
+
+        // Pembayaran siswa yang uangnya sudah dipakai tidak bisa dibatalkan sebelum pemakaiannya dibatalkan.
+        $tagihan = Tagihan::create(['siswa_id' => Siswa::factory()->create()->id, 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 50, 'jatuh_tempo' => '2026-10-10']);
+        $bayar = Pembayaran::create(['tagihan_id' => $tagihan->id, 'tanggal' => '2026-10-09', 'jumlah' => 50, 'metode' => 'tunai', 'dicatat_oleh' => $this->admin->id]);
+        $pindah(['arah' => 'setor', 'jumlah' => 51])->assertSessionHasErrors('saldo');
+        $pindah(['arah' => 'setor', 'jumlah' => 50])->assertSessionHasNoErrors();
+        $batal('pembayaran.batal', $bayar)->assertSessionHasErrors('saldo');
+
+        $pindah(['arah' => 'antar', 'ke_sumber_dana' => 'BOS', 'jumlah' => 51])->assertSessionHasErrors('saldo');
+        $pindah(['arah' => 'antar', 'ke_sumber_dana' => 'BOS', 'jumlah' => 50])->assertSessionHasNoErrors();
+        $pindah(['arah' => 'tarik', 'jumlah' => 1])->assertSessionHasErrors('saldo');
+        $batal('kas.pindah.batal', PindahKas::where('arah', 'setor')->sole())->assertSessionHasErrors('saldo');
+        $belanja('2026-10-11', 50, ['sumber_dana' => 'BOS', 'metode' => 'transfer'])->assertSessionHasNoErrors();
+        $batal('kas.pindah.batal', PindahKas::where('arah', 'antar')->sole())->assertSessionHasErrors('saldo');
+
+        // Dibatalkan dari yang terakhir, semuanya boleh.
+        $batal('pengeluaran.batal', Pengeluaran::where('sumber_dana', 'BOS')->sole())->assertSessionHas('sukses');
+        $batal('kas.pindah.batal', PindahKas::where('arah', 'antar')->sole())->assertSessionHas('sukses');
+        $batal('kas.pindah.batal', PindahKas::where('arah', 'setor')->sole())->assertSessionHas('sukses');
+        $batal('pembayaran.batal', $bayar)->assertSessionHas('sukses');
     }
 
     public function test_pindah_antar_rekening_menggeser_sumber_dana_bukan_total(): void

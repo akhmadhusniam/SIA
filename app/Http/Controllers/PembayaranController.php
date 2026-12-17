@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pembayaran;
 use App\Models\Tagihan;
 use App\Support\Excel;
+use App\Support\Kas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,8 +65,8 @@ class PembayaranController extends Controller
     public function batal(Request $request, Pembayaran $pembayaran): RedirectResponse
     {
         $data = $request->validate(['alasan_batal' => 'required|string|max:255']);
-        $diubah = Pembayaran::whereKey($pembayaran->id)->whereNull('dibatalkan_at')
-            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]);
+        $diubah = Kas::kurangi(Kas::DANA_SISWA, $pembayaran->metode, $pembayaran->tanggal->toDateString(), fn () => Pembayaran::whereKey($pembayaran->id)->whereNull('dibatalkan_at')
+            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]));
 
         return $diubah
             ? back()->with('sukses', "Pembayaran {$pembayaran->nomor} dibatalkan.")

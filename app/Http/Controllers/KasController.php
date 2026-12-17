@@ -70,8 +70,8 @@ class KasController extends Controller
     public function batal(Request $request, Penerimaan $penerimaan): RedirectResponse
     {
         $data = $request->validate(['alasan_batal' => 'required|string|max:255']);
-        $diubah = Penerimaan::whereKey($penerimaan->id)->whereNull('dibatalkan_at')
-            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]);
+        $diubah = Kas::kurangi($penerimaan->sumber_dana, $penerimaan->metode, $penerimaan->tanggal->toDateString(), fn () => Penerimaan::whereKey($penerimaan->id)->whereNull('dibatalkan_at')
+            ->update([...$data, 'dibatalkan_at' => now(), 'dibatalkan_oleh' => $request->user()->id]));
 
         return $diubah
             ? back()->with('sukses', 'Penerimaan dibatalkan.')

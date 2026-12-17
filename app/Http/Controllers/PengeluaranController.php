@@ -54,7 +54,7 @@ class PengeluaranController extends Controller
             'penerima' => 'nullable|string|max:255',
             'jumlah' => 'required|integer|between:1,4000000000',
         ]);
-        Pengeluaran::create([...$data, 'dicatat_oleh' => $request->user()->id]);
+        Kas::kurangi($data['sumber_dana'], $data['metode'], $data['tanggal'], fn () => Pengeluaran::create([...$data, 'dicatat_oleh' => $request->user()->id]));
 
         return back()->with('sukses', 'Pengeluaran tercatat.');
     }

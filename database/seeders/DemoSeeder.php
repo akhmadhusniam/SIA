@@ -49,6 +49,7 @@ class DemoSeeder extends Seeder
 
         Surat::catat(['arah' => 'masuk', 'nomor_surat' => '421/105/DISDIK', 'tanggal' => today()->toDateString(), 'pihak' => 'Dinas Pendidikan', 'perihal' => 'Undangan rapat koordinasi']);
         Surat::catat(['arah' => 'keluar', 'tanggal' => today()->toDateString(), 'pihak' => 'Orang tua/wali siswa', 'perihal' => 'Pemberitahuan pembagian rapor']);
+        $this->call(ModulDemoSeeder::class);
 
         $this->command?->info('Akun demo (password "password"): kepsek, 1001 (wali 1A), 1002 (guru PJOK), 26101 (siswa 1A)');
     }

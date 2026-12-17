@@ -14,7 +14,7 @@ Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap ka
 
 ### Memasang lewat `database/sia.sql`
 
-Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, dan tagihan):
+Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, dan pendaftar PPDB):
 
 1. Di phpMyAdmin, buka tab Import, pilih `database/sia.sql`, lalu jalankan. Atau di Command Prompt, dari folder proyek:
 
@@ -24,6 +24,8 @@ Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta 
 3. Masuk sebagai `admin` dengan password `password`, lalu ganti passwordnya. Akun contoh lain (`kepsek`, `1001`, `1002`, `26101`) memakai password yang sama.
 
 Database `sia` dibuat otomatis jika belum ada. Jika tabelnya sudah ada, impor berhenti dengan galat dan data lama tidak ditimpa.
+
+Sudah memasang versi sebelumnya? `php artisan db:seed --class=ModulDemoSeeder` mengisi data contoh modul yang masih kosong; modul yang sudah berisi dilewati.
 
 ## Hak akses
 

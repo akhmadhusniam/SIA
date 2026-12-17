@@ -1,0 +1,170 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\Role;
+use App\Models\AbsensiGuru;
+use App\Models\Guru;
+use App\Models\Inventaris;
+use App\Models\Jadwal;
+use App\Models\Kelas;
+use App\Models\Pendaftar;
+use App\Models\Penerimaan;
+use App\Models\Pengaturan;
+use App\Models\Pengeluaran;
+use App\Models\PindahKas;
+use App\Models\Siswa;
+use App\Models\TahunAjaran;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, dan PPDB. Modul yang sudah berisi dilewati, jadi aman diulang. */
+class ModulDemoSeeder extends Seeder
+{
+    private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
+
+    public function run(): void
+    {
+        $tahun = TahunAjaran::where('aktif', true)->firstOrFail();
+        $admin = User::where('role', Role::Admin)->firstOrFail();
+
+        DB::transaction(function () use ($tahun, $admin) {
+            Jadwal::exists() || $this->jadwal($tahun);
+            AbsensiGuru::exists() || $this->absensiGuru($admin);
+            Inventaris::exists() || $this->inventaris();
+            Penerimaan::exists() || Pengeluaran::exists() || PindahKas::exists() || $this->kas($admin);
+            Pendaftar::exists() || $this->ppdb($tahun);
+        });
+    }
+
+    /** Guru PJOK mengajar semua kelas, jadi tiap kelas mendapat hari PJOK yang berbeda. Mapel lain diajar wali kelas secara bergiliran. */
+    private function jadwal(TahunAjaran $tahun): void
+    {
+        foreach (Kelas::with('pengajaran.mapel')->where('tahun_ajaran_id', $tahun->id)->orderBy('nama')->get() as $i => $kelas) {
+            [$pjok, $lain] = $kelas->pengajaran->sortBy('mapel.urutan')->partition(fn ($p) => $p->mapel->kode === 'PJOK');
+            $giliran = $lain->values();
+            $n = 0;
+            foreach (array_keys(Jadwal::HARI) as $hari) {
+                foreach (self::JAM as $jam => [$mulai, $selesai]) {
+                    $pengajaran = $jam === 0 && $hari === $i % 6 + 1 ? $pjok->first() : $giliran[$n++ % $giliran->count()];
+                    Jadwal::create(['pengajaran_id' => $pengajaran->id, 'hari' => $hari, 'mulai' => $mulai, 'selesai' => $selesai]);
+                }
+            }
+            Jadwal::pastikanTidakBentrok($kelas);
+        }
+    }
+
+    private function absensiGuru(User $admin): void
+    {
+        $keterangan = ['S' => 'Surat dokter', 'I' => 'Keperluan keluarga', 'D' => 'Rapat KKG'];
+        foreach (Guru::where('aktif', true)->get() as $guru) {
+            foreach (range(1, 10) as $mundur) {
+                $hari = today()->subDays($mundur);
+                if (! $hari->isSunday()) {
+                    $status = fake()->randomElement([...array_fill(0, 17, 'H'), 'S', 'I', 'D']);
+                    AbsensiGuru::create([
+                        'guru_id' => $guru->id, 'tanggal' => $hari->toDateString(), 'status' => $status,
+                        'keterangan' => $keterangan[$status] ?? null, 'dicatat_oleh' => $admin->id,
+                    ]);
+                }
+            }
+        }
+    }
+
+    private function inventaris(): void
+    {
+        foreach ([
+            // kode, nama, lokasi, baik, rusak ringan, rusak berat, umur (tahun), sumber dana
+            ['MJ-001', 'Meja siswa', 'Ruang kelas', 72, 6, 2, 5, 'BOS'],
+            ['KR-001', 'Kursi siswa', 'Ruang kelas', 145, 9, 6, 5, 'BOS'],
+            ['PT-001', 'Papan tulis', 'Ruang kelas', 6, 0, 0, 4, 'BOS'],
+            ['LM-001', 'Lemari arsip', 'Ruang TU', 3, 1, 0, 7, 'SPP/Komite'],
+            ['KP-001', 'Komputer', 'Ruang TU', 2, 0, 1, 3, 'BOS'],
+            ['PR-001', 'Printer', 'Ruang TU', 1, 1, 0, 2, 'BOS'],
+            ['LP-001', 'Laptop', 'Ruang guru', 4, 0, 0, 2, 'BOS'],
+            ['PY-001', 'Proyektor', 'Ruang guru', 2, 1, 0, 3, 'SPP/Komite'],
+            ['RB-001', 'Rak buku', 'Perpustakaan', 8, 0, 0, 6, 'SPP/Komite'],
+            ['BL-001', 'Bola voli', 'Gudang olahraga', 5, 2, 1, 1, 'BOS'],
+            ['PS-001', 'Pengeras suara', 'Gudang olahraga', 1, 0, 0, 4, 'Sumbangan alumni'],
+        ] as [$kode, $nama, $lokasi, $baik, $ringan, $berat, $umur, $sumber]) {
+            Inventaris::create([
+                'kode' => $kode, 'nama' => $nama, 'lokasi' => $lokasi, 'baik' => $baik, 'rusak_ringan' => $ringan, 'rusak_berat' => $berat,
+                'tahun_perolehan' => now()->year - $umur, 'sumber_dana' => $sumber,
+            ]);
+        }
+    }
+
+    /** Tiga bulan, sama dengan rentang SPP di DemoSeeder. Transaksi yang tanggalnya belum tiba dilewati. */
+    private function kas(User $admin): void
+    {
+        $catat = function (string $model, int $mundur, int $hari, array $data) use ($admin) {
+            $tanggal = today()->startOfMonth()->subMonths($mundur)->day($hari);
+            if ($tanggal->lte(today())) {
+                $model::create([...$data, 'tanggal' => $tanggal->toDateString(), 'dicatat_oleh' => $admin->id]);
+            }
+        };
+
+        foreach ([
+            [2, 1, 'BOS', 'transfer', 'Saldo awal', 45000000],
+            [2, 1, 'BOS', 'tunai', 'Saldo awal', 2000000],
+            [2, 1, 'SPP/Komite', 'transfer', 'Saldo awal', 12000000],
+            [2, 1, 'SPP/Komite', 'tunai', 'Saldo awal', 1500000],
+            [1, 5, 'BOS', 'transfer', 'Pencairan dana BOS', 30000000],
+            [1, 12, 'Lainnya', 'transfer', 'Sumbangan alumni', 3000000],
+        ] as [$mundur, $hari, $sumber, $metode, $uraian, $jumlah]) {
+            $catat(Penerimaan::class, $mundur, $hari, ['sumber_dana' => $sumber, 'metode' => $metode, 'uraian' => $uraian, 'jumlah' => $jumlah]);
+        }
+
+        $pengeluaran = [
+            [2, 15, 'Buku dan alat belajar', 'BOS', 'transfer', 'Buku paket kelas 1 dan 4', 'Toko buku', 5200000],
+            [1, 14, 'Pemeliharaan', 'SPP/Komite', 'transfer', 'Perbaikan atap ruang kelas', 'Tukang bangunan', 2750000],
+        ];
+        foreach ([2, 1, 0] as $mundur) {
+            array_push($pengeluaran,
+                [$mundur, 2, 'Honor', 'BOS', 'transfer', 'Honor guru honorer', 'Guru honorer', 4500000],
+                [$mundur, 3, 'Listrik, air, internet', 'BOS', 'transfer', 'Tagihan listrik dan internet', null, 650000],
+                [$mundur, 5, 'ATK', 'BOS', 'tunai', 'Kertas, tinta, dan spidol', 'Toko ATK', 350000],
+                [$mundur, 8, 'Kegiatan siswa', 'SPP/Komite', 'tunai', 'Konsumsi latihan pramuka', null, 400000],
+            );
+        }
+        foreach ($pengeluaran as [$mundur, $hari, $kategori, $sumber, $metode, $uraian, $penerima, $jumlah]) {
+            $catat(Pengeluaran::class, $mundur, $hari, [
+                'kategori' => $kategori, 'sumber_dana' => $sumber, 'metode' => $metode, 'uraian' => $uraian, 'penerima' => $penerima, 'jumlah' => $jumlah,
+            ]);
+        }
+        // Contoh catatan yang dibatalkan.
+        $catat(Pengeluaran::class, 1, 5, [
+            'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => 'Kertas, tinta, dan spidol', 'penerima' => 'Toko ATK', 'jumlah' => 350000,
+            'dibatalkan_at' => now(), 'dibatalkan_oleh' => $admin->id, 'alasan_batal' => 'Tercatat dua kali',
+        ]);
+
+        foreach ([
+            [1, 4, 'tarik', 'BOS', null, 1000000, 'Untuk belanja ATK'],
+            [1, 11, 'setor', 'SPP/Komite', null, 1000000, 'Setoran SPP tunai'],
+            [1, 17, 'antar', 'SPP/Komite', 'BOS', 1250000, 'Pengembalian talangan pembelian buku'],
+        ] as [$mundur, $hari, $arah, $sumber, $tujuan, $jumlah, $keterangan]) {
+            $catat(PindahKas::class, $mundur, $hari, ['arah' => $arah, 'sumber_dana' => $sumber, 'ke_sumber_dana' => $tujuan, 'jumlah' => $jumlah, 'keterangan' => $keterangan]);
+        }
+    }
+
+    /** Pendaftar kelas 1 untuk tahun ajaran berikutnya; pendaftaran online dibuka jika belum pernah diatur. */
+    private function ppdb(TahunAjaran $tahun): void
+    {
+        $berikutnya = TahunAjaran::firstOrCreate(['tahun_mulai' => $tahun->tahun_mulai + 1]);
+        Pengaturan::firstOrCreate(['kunci' => 'ppdb'], ['nilai' => $berikutnya->id]);
+        $lahir = $berikutnya->tahun_mulai - 7;
+
+        foreach (['diterima', 'diterima', 'diterima', 'ditolak', 'baru', 'baru', 'baru', 'baru'] as $status) {
+            Pendaftar::create([
+                ...Arr::except(Siswa::factory()->raw(), ['nis', 'status']),
+                'nisn' => null,
+                'tahun_ajaran_id' => $berikutnya->id,
+                'tanggal_lahir' => fake()->dateTimeBetween("$lahir-01-01", "$lahir-12-31")->format('Y-m-d'),
+                'asal_sekolah' => fake()->randomElement(['TK Pertiwi', 'TK Harapan Bunda', 'RA Al-Hidayah', null]),
+                'status' => $status,
+            ]);
+        }
+    }
+}

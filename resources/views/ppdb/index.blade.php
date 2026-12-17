@@ -32,7 +32,7 @@
                 <tr>
                     <td>{{ $p->nomor }}</td>
                     <td><details><summary>{{ $p->nama }}</summary>
-                        {{ $p->alamat }}<br>Agama: {{ $p->agama ?? '-' }}<br>Ayah: {{ $p->nama_ayah ?? '-' }}, ibu: {{ $p->nama_ibu ?? '-' }}<br>Asal: {{ $p->asal_sekolah ?? '-' }}<br>NISN: {{ $p->nisn ?? '-' }}<br>Daftar: {{ $p->created_at->translatedFormat('d M Y H:i') }}</details>
+                        {{ $p->alamat }}<br>Agama: {{ $p->agama ?? '-' }}<br>Ayah: {{ $p->nama_ayah ?? '-' }} ({{ $p->pekerjaan_ayah ?? '-' }}), ibu: {{ $p->nama_ibu ?? '-' }} ({{ $p->pekerjaan_ibu ?? '-' }})<br>Asal: {{ $p->asal_sekolah ?? '-' }}<br>NISN: {{ $p->nisn ?? '-' }}<br>Daftar: {{ $p->created_at->translatedFormat('d M Y H:i') }}</details>
                         @foreach (\App\Models\Pendaftar::BERKAS as $kolom => $label)
                             @if ($p->$kolom)
                                 <small><a href="{{ route('ppdb.berkas', [$p, $kolom]) }}" target="_blank">{{ $label }}</a></small>

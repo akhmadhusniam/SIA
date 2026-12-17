@@ -81,7 +81,7 @@ class ModulLanjutanTest extends TestCase
         return [...[
             'nama' => 'Anak Baru', 'jenis_kelamin' => 'P', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2020-05-01',
             'alamat' => 'Jl. Melati 1', 'nama_wali' => 'Wali Baru', 'telepon_wali' => '0812000',
-            'agama' => 'Katolik', 'nama_ayah' => 'Ayah Baru', 'nama_ibu' => 'Ibu Baru',
+            'agama' => 'Katolik', 'nama_ayah' => 'Ayah Baru', 'nama_ibu' => 'Ibu Baru', 'pekerjaan_ibu' => 'Guru',
         ], ...$ubah];
     }
 
@@ -197,7 +197,7 @@ class ModulLanjutanTest extends TestCase
         $this->post(route('ppdb.daftar-ulang', $p), ['nis' => '27001'])->assertSessionHasNoErrors();
         $this->post(route('ppdb.daftar-ulang', $p), ['nis' => '27002'])->assertNotFound(); // tidak dua kali
 
-        $this->assertSame(['Anak Baru', 'Katolik', 'Ayah Baru', 'Ibu Baru'], array_values(Siswa::sole()->only('nama', 'agama', 'nama_ayah', 'nama_ibu')));
+        $this->assertSame(['Anak Baru', 'Katolik', 'Ayah Baru', null, 'Ibu Baru', 'Guru'], array_values(Siswa::sole()->only('nama', 'agama', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu')));
         $this->assertSame(Siswa::sole()->id, $p->fresh()->siswa_id);
         $this->delete(route('ppdb.destroy', $p));
         $this->assertModelExists($p);

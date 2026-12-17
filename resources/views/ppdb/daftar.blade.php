@@ -15,7 +15,9 @@
                 <x-input name="asal_sekolah" label="Asal TK/PAUD (opsional)" />
                 <x-input name="nisn" label="NISN (opsional, 10 digit)" inputmode="numeric" maxlength="10" />
                 <x-input name="nama_ayah" label="Nama ayah kandung (opsional)" maxlength="255" />
+                <x-input name="pekerjaan_ayah" label="Pekerjaan ayah (opsional)" maxlength="100" />
                 <x-input name="nama_ibu" label="Nama ibu kandung" required maxlength="255" />
+                <x-input name="pekerjaan_ibu" label="Pekerjaan ibu (opsional)" maxlength="100" />
                 <x-input name="nama_wali" label="Nama orang tua/wali yang bisa dihubungi" required autocomplete="name" />
                 <x-input name="telepon_wali" label="Telepon orang tua/wali" type="tel" required maxlength="20" autocomplete="tel" />
                 @foreach (\App\Models\Pendaftar::BERKAS as $kolom => $label)

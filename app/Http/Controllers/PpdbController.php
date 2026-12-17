@@ -84,11 +84,11 @@ class PpdbController extends Controller
             ->orderBy('id');
 
         if ($request->boolean('ekspor')) {
-            $judul = ['Nomor', 'Tanggal Daftar', 'Nama', 'NISN', 'L/P', 'Agama', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Asal Sekolah', 'Nama Ayah', 'Nama Ibu', 'Nama Wali', 'Telepon Wali', 'Status', 'NIS'];
+            $judul = ['Nomor', 'Tanggal Daftar', 'Nama', 'NISN', 'L/P', 'Agama', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Asal Sekolah', 'Nama Ayah', 'Pekerjaan Ayah', 'Nama Ibu', 'Pekerjaan Ibu', 'Nama Wali', 'Telepon Wali', 'Status', 'NIS'];
 
             return Excel::unduh('pendaftar', $judul, $query->get()->map(fn (Pendaftar $p) => [
                 $p->nomor, $p->created_at->toDateTimeImmutable(), $p->nama, $p->nisn, $p->jenis_kelamin, $p->agama, $p->tempat_lahir, $p->tanggal_lahir,
-                $p->alamat, $p->asal_sekolah, $p->nama_ayah, $p->nama_ibu, $p->nama_wali, $p->telepon_wali, Pendaftar::STATUS[$p->status], $p->siswa?->nis,
+                $p->alamat, $p->asal_sekolah, $p->nama_ayah, $p->pekerjaan_ayah, $p->nama_ibu, $p->pekerjaan_ibu, $p->nama_wali, $p->telepon_wali, Pendaftar::STATUS[$p->status], $p->siswa?->nis,
             ]));
         }
 
@@ -135,7 +135,7 @@ class PpdbController extends Controller
         DB::transaction(function () use ($request, $pendaftar) {
             $p = Pendaftar::whereKey($pendaftar->id)->where('status', 'diterima')->whereNull('siswa_id')->lockForUpdate()->firstOrFail();
             $data = Validator::make([
-                ...$p->only('nama', 'nisn', 'jenis_kelamin', 'agama', 'tempat_lahir', 'alamat', 'nama_ayah', 'nama_ibu', 'nama_wali', 'telepon_wali'),
+                ...$p->only('nama', 'nisn', 'jenis_kelamin', 'agama', 'tempat_lahir', 'alamat', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'nama_wali', 'telepon_wali'),
                 'tanggal_lahir' => $p->tanggal_lahir->toDateString(),
                 'nis' => $request->input('nis'),
                 'status' => 'aktif',

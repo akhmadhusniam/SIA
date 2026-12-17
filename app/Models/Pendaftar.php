@@ -17,7 +17,7 @@ class Pendaftar extends Model
 
     protected $fillable = [
         'tahun_ajaran_id', 'nama', 'nisn', 'jenis_kelamin', 'agama', 'tempat_lahir', 'tanggal_lahir', 'alamat',
-        'asal_sekolah', 'nama_ayah', 'nama_ibu', 'nama_wali', 'telepon_wali', 'akta', 'kk', 'status', 'siswa_id',
+        'asal_sekolah', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'nama_wali', 'telepon_wali', 'akta', 'kk', 'status', 'siswa_id',
     ];
 
     protected function casts(): array

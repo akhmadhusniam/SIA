@@ -112,7 +112,7 @@ class SimsTest extends TestCase
             ],
             'admin kepsek guru' => [
                 route('absensi.index'), route('absensi.rekap'), route('nilai.index'), route('nilai.edit', [$this->pengajaran, 1]), route('rapor.index'),
-                route('rapor.kelas', [$this->kelas, 1]), route('rapor.leger', [$this->kelas, 1]),
+                route('rapor.kelas', [$this->kelas, 1]), route('rapor.leger', [$this->kelas, 1]), route('kokurikuler.index'),
             ],
             'admin kepsek guru siswa' => [route('dashboard'), route('password.edit'), route('rapor.show', $rapor)],
             'admin kepsek siswa' => [route('pembayaran.kuitansi', $bayar)],

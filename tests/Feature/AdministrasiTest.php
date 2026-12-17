@@ -7,6 +7,7 @@ use App\Models\Absensi;
 use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\Kelas;
+use App\Models\Kokurikuler;
 use App\Models\Mapel;
 use App\Models\Nilai;
 use App\Models\Pembayaran;
@@ -331,5 +332,39 @@ class AdministrasiTest extends TestCase
         $this->tahun->update(['semester_aktif' => 2]);
         $this->put($url, ['catatan' => 'Baik', 'naik' => '1']);
         $this->assertNull(CatatanRapor::where('semester', 2)->value('naik'));
+    }
+
+    public function test_kokurikuler_dinilai_wali_kelas_dan_tercetak_di_rapor(): void
+    {
+        $kegiatan = ['kelas_id' => $this->kelas->id, 'semester' => 1, 'judul' => 'Bank sampah', 'deskripsi' => 'Memilah sampah kelas.', 'dimensi' => ['kolaborasi', 'kesehatan']];
+        $guruLain = Guru::factory()->for(User::factory()->state(['role' => Role::Guru]))->create();
+        $this->actingAs($guruLain->user)->post(route('kokurikuler.store'), $kegiatan)->assertForbidden();
+        $this->actingAs($this->kepsek)->post(route('kokurikuler.store'), $kegiatan)->assertForbidden();
+        $this->actingAs($this->wali->user)->post(route('kokurikuler.store'), [...$kegiatan, 'dimensi' => ['terbang']])->assertSessionHasErrors('dimensi.0');
+        $this->post(route('kokurikuler.store'), [...$kegiatan, 'semester' => 2])->assertForbidden(); // bukan semester berjalan
+        $this->post(route('kokurikuler.store'), $kegiatan)->assertSessionHasNoErrors();
+        $k = Kokurikuler::sole();
+
+        $lain = Siswa::factory()->create();
+        $this->put(route('kokurikuler.nilai', $k), ['nilai' => [$this->siswa->id => ['capaian' => ['kolaborasi' => 'XX']]]])->assertSessionHasErrors();
+        $this->put(route('kokurikuler.nilai', $k), ['nilai' => [
+            $this->siswa->id => ['capaian' => ['kolaborasi' => 'SB', 'kesehatan' => '', 'kreativitas' => 'BB'], 'catatan' => 'Rajin memilah'],
+            $lain->id => ['capaian' => ['kolaborasi' => 'BB']], // bukan anggota kelas
+        ]])->assertSessionHas('sukses', 'Penilaian tersimpan untuk 1 siswa.');
+        $this->assertSame(['kolaborasi' => 'SB'], $k->nilai()->sole()->capaian);
+
+        $this->actingAs($guruLain->user)->get(route('kokurikuler.show', $k))->assertForbidden();
+        $this->actingAs($this->kepsek)->get(route('kokurikuler.show', $k))->assertOk()->assertDontSee('Simpan penilaian');
+        $rapor = $this->actingAs($this->admin)->get(route('rapor.show', [$this->siswa, $this->tahun, 1]))->assertOk();
+        $rapor->assertSee('LAPORAN KOKURIKULER')->assertSee('Bank sampah')->assertSee('Sangat berkembang')->assertSee('Catatan: Rajin memilah');
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 2]))->assertDontSee('LAPORAN KOKURIKULER');
+
+        // Setelah rapor terbit, wali kelas tidak bisa mengubah; admin tetap bisa.
+        $this->kelas->update(['rapor_terbit_1' => now()]);
+        $this->actingAs($this->wali->user)->put(route('kokurikuler.update', $k), [...$kegiatan, 'judul' => 'Ubah'])->assertForbidden();
+        $this->actingAs($this->admin)->put(route('kokurikuler.update', $k), [...$kegiatan, 'judul' => 'Bank sampah sekolah'])->assertSessionHasNoErrors();
+        $this->assertSame('Bank sampah sekolah', $k->fresh()->judul);
+        $this->delete(route('kokurikuler.destroy', $k));
+        $this->assertDatabaseCount('kokurikuler_siswa', 0);
     }
 }

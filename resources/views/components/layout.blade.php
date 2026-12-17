@@ -7,7 +7,7 @@
     $menu = collect([
         '' => ['dashboard' => ['Beranda', $r::cases()]],
         'Data' => ['siswa.index' => ['Siswa', $staf], 'guru.index' => ['Guru', $staf], 'kelas.index' => ['Kelas', $staf], 'mapel.index' => ['Mata Pelajaran', [$r::Admin]], 'tahun-ajaran.index' => ['Tahun Ajaran', [$r::Admin]]],
-        'Akademik' => ['jadwal.index' => ['Jadwal', $r::cases()], 'absensi.index' => ['Absensi Siswa', [...$staf, $r::Guru]], 'nilai.index' => ['Nilai', [...$staf, $r::Guru]], 'rapor.index' => ['Rapor', [...$staf, $r::Guru]]],
+        'Akademik' => ['jadwal.index' => ['Jadwal', $r::cases()], 'absensi.index' => ['Absensi Siswa', [...$staf, $r::Guru]], 'nilai.index' => ['Nilai', [...$staf, $r::Guru]], 'rapor.index' => ['Rapor', [...$staf, $r::Guru]], 'kokurikuler.index' => ['Kokurikuler', [...$staf, $r::Guru]]],
         'Keuangan' => ['tagihan.index' => ['Tagihan', $staf], 'pembayaran.index' => ['Pembayaran', $staf], 'pengeluaran.index' => ['Pengeluaran', $staf], 'kas.index' => ['Buku Kas', $staf]],
         'Tata usaha' => ['absensi-guru.index' => ['Absensi Guru', $staf], 'ppdb.index' => ['PPDB', $staf], 'pengumuman.index' => ['Pengumuman', [$r::Admin]], 'surat.index' => ['Surat', $staf], 'inventaris.index' => ['Inventaris', $staf], 'akun.index' => ['Akun Staf', [$r::Admin]], 'pengaturan.index' => ['Pengaturan', [$r::Admin]]],
     ])->map(fn ($isi) => collect($isi)->filter(fn ($m) => in_array($user->role, $m[1], true))->map(fn ($m) => $m[0]))->filter->isNotEmpty();

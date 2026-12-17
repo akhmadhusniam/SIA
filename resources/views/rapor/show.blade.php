@@ -59,5 +59,31 @@
                 <div>Wali kelas<div class="ruang"></div>{{ $kelas->wali?->nama }}<br>NIP {{ $kelas->wali?->nip ?? '-' }}</div>
             </div>
         </x-lembar>
+        @if ($kokurikuler->isNotEmpty())
+            <x-lembar>
+                <h2>LAPORAN KOKURIKULER</h2>
+                <table class="identitas">
+                    <tr><td>Nama</td><td>: {{ $siswa->nama }}</td><td>Kelas</td><td>: {{ $kelas->nama }}</td></tr>
+                    <tr><td>NIS / NISN</td><td>: {{ $siswa->nis }} / {{ $siswa->nisn ?? '-' }}</td><td>Semester</td><td>: {{ $semester }}, tahun ajaran {{ $tahun->nama }}</td></tr>
+                </table>
+                @foreach ($kokurikuler as $k)
+                    @php($n = $k->nilai->firstWhere('siswa_id', $siswa->id))
+                    <table class="data">
+                        <thead><tr><th colspan="2">{{ $loop->iteration }}. {{ $k->judul }}</th></tr></thead>
+                        <tbody>
+                        <tr><td colspan="2" class="baris-baru">{{ $k->deskripsi }}</td></tr>
+                        @foreach ($k->dimensi as $d)
+                            <tr><td>{{ \App\Models\Kokurikuler::DIMENSI[$d] }}</td><td>{{ \App\Models\Kokurikuler::PREDIKAT[$n?->capaian[$d] ?? ''] ?? '-' }}</td></tr>
+                        @endforeach
+                        <tr><td colspan="2">Catatan: {{ $n?->catatan ?? '-' }}</td></tr>
+                        </tbody>
+                    </table>
+                @endforeach
+                <div class="ttd">
+                    <div>Orang tua/wali<div class="ruang"></div>{{ $siswa->nama_wali }}</div>
+                    <div>Wali kelas<div class="ruang"></div>{{ $kelas->wali?->nama }}<br>NIP {{ $kelas->wali?->nip ?? '-' }}</div>
+                </div>
+            </x-lembar>
+        @endif
     @endforeach
 </x-cetak>

@@ -8,6 +8,7 @@ use App\Models\Guru;
 use App\Models\Inventaris;
 use App\Models\Jadwal;
 use App\Models\Kelas;
+use App\Models\Kokurikuler;
 use App\Models\Pendaftar;
 use App\Models\Penerimaan;
 use App\Models\Pengaturan;
@@ -36,6 +37,7 @@ class ModulDemoSeeder extends Seeder
             Inventaris::exists() || $this->inventaris();
             Penerimaan::exists() || Pengeluaran::exists() || PindahKas::exists() || $this->kas($admin);
             Pendaftar::exists() || $this->ppdb($tahun);
+            Kokurikuler::exists() || $this->kokurikuler($tahun);
         });
     }
 
@@ -146,6 +148,26 @@ class ModulDemoSeeder extends Seeder
             [1, 17, 'antar', 'SPP/Komite', 'BOS', 1250000, 'Pengembalian talangan pembelian buku'],
         ] as [$mundur, $hari, $arah, $sumber, $tujuan, $jumlah, $keterangan]) {
             $catat(PindahKas::class, $mundur, $hari, ['arah' => $arah, 'sumber_dana' => $sumber, 'ke_sumber_dana' => $tujuan, 'jumlah' => $jumlah, 'keterangan' => $keterangan]);
+        }
+    }
+
+    /** Satu kegiatan per kelas pada semester aktif, dengan predikat acak per siswa. */
+    private function kokurikuler(TahunAjaran $tahun): void
+    {
+        $kegiatan = [
+            ['Bank sampah kelas', 'Siswa memilah sampah kelas setiap hari dan mencatat hasilnya bersama.', ['kolaborasi', 'kemandirian', 'kesehatan']],
+            ['Pentas cerita rakyat', 'Siswa berlatih dan menampilkan cerita rakyat daerah di depan orang tua.', ['kreativitas', 'komunikasi', 'kewargaan']],
+        ];
+        foreach (Kelas::with('siswa')->where('tahun_ajaran_id', $tahun->id)->orderBy('nama')->get() as $i => $kelas) {
+            [$judul, $deskripsi, $dimensi] = $kegiatan[$i % 2];
+            $k = Kokurikuler::create(['kelas_id' => $kelas->id, 'semester' => $tahun->semester_aktif, 'judul' => $judul, 'deskripsi' => $deskripsi, 'dimensi' => $dimensi]);
+            foreach ($kelas->siswa as $s) {
+                $k->nilai()->create([
+                    'siswa_id' => $s->id,
+                    'capaian' => array_combine($dimensi, fake()->randomElements(['MB', 'BSH', 'BSH', 'SB'], count($dimensi), true)),
+                    'catatan' => fake()->randomElement(['Aktif bekerja sama dengan teman.', 'Mulai berani menyampaikan pendapat.', 'Tekun menyelesaikan tugasnya.', null]),
+                ]);
+            }
         }
     }
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KasController;
 use App\Http\Controllers\KelasController;
+use App\Http\Controllers\KokurikulerController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\NilaiController;
 use App\Http\Controllers\PembayaranController;
@@ -137,6 +138,9 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('rapor/kelas/{kelas}/{semester}/leger', [RaporController::class, 'leger'])->name('rapor.leger');
         Route::put('rapor/kelas/{kelas}/{semester}/terbit', [RaporController::class, 'terbit'])->name('rapor.terbit');
         Route::put('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'catatan'])->name('rapor.catatan');
+        // Hak ubah diperiksa Gate kelola-kokurikuler di controller.
+        Route::resource('kokurikuler', KokurikulerController::class)->only('index', 'store', 'show', 'update', 'destroy');
+        Route::put('kokurikuler/{kokurikuler}/nilai', [KokurikulerController::class, 'nilai'])->name('kokurikuler.nilai');
     });
 
     // Siswa hanya melihat miliknya sendiri; dijaga Gate di controller.

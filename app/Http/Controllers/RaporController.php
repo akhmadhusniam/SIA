@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\CatatanRapor;
 use App\Models\Kelas;
+use App\Models\Kokurikuler;
 use App\Models\Mapel;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
@@ -100,6 +101,8 @@ class RaporController extends Controller
         return [
             'mapelKelas' => $kelas->pengajaran()->pluck('mapel_id'),
             'catatan' => CatatanRapor::whereIn('siswa_id', $daftar->modelKeys())->where($kunci)->get()->keyBy('siswa_id'),
+            'kokurikuler' => Kokurikuler::where(['kelas_id' => $kelas->id, 'semester' => $semester])->orderBy('id')
+                ->with(['nilai' => fn ($q) => $q->whereIn('siswa_id', $daftar->modelKeys())])->get(),
         ];
     }
 

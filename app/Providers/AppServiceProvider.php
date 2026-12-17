@@ -37,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
             || ($u->guru && $k->wali_guru_id === $u->guru->id && $k->tahunAjaran->aktif && $k->tahunAjaran->semester_aktif === $semester));
         Gate::define('isi-catatan', fn (User $u, Siswa $s, TahunAjaran $t, int $semester) => $admin($u)
             || ($t->aktif && $t->semester_aktif === $semester && $wali($u, $s, $t) && ! $s->kelasPada($t)->raporTerbit($semester)));
+        // Seperti nilai: wali kelas hanya pada semester berjalan selama rapor belum terbit.
+        Gate::define('kelola-kokurikuler', fn (User $u, Kelas $k, int $semester) => $admin($u)
+            || ($u->guru && $k->wali_guru_id === $u->guru->id && $k->tahunAjaran->aktif && $k->tahunAjaran->semester_aktif === $semester && ! $k->raporTerbit($semester)));
         Gate::define('lihat-kuitansi', fn (User $u, Pembayaran $p) => $u->lihatSemua() || $p->tagihan->siswa->user_id === $u->id);
     }
 }

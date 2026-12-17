@@ -206,7 +206,8 @@ class AdministrasiTest extends TestCase
 
     public function test_rapor_sekelas_satu_halaman_per_siswa_dan_hanya_untuk_wali(): void
     {
-        $lain = Siswa::factory()->create(['nama' => 'Budi']);
+        $lain = Siswa::factory()->create(['nama' => 'Budi', 'agama' => 'Buddha', 'nama_ayah' => 'Ayah Budi', 'nama_ibu' => 'Ibu Budi']);
+        $this->siswa->update(['agama' => null, 'nama_ayah' => null, 'nama_ibu' => null]);
         $this->kelas->siswa()->attach($lain, ['tahun_ajaran_id' => $this->tahun->id]);
         $kunci = ['tahun_ajaran_id' => $this->tahun->id, 'semester' => 1];
         CatatanRapor::create([...$kunci, 'siswa_id' => $lain->id, 'catatan' => 'Rajin membaca']);
@@ -220,6 +221,9 @@ class AdministrasiTest extends TestCase
         // Rapor Budi berisi nilai, catatan, dan absensinya sendiri; rapor siswa lain tidak.
         [, $raporSiswa, $raporBudi] = explode('LAPORAN HASIL BELAJAR', $isi);
         $this->assertStringContainsString('Rajin membaca', $raporBudi);
+        $this->assertStringContainsString('Agama</td><td>: Buddha', $raporBudi);
+        $this->assertStringContainsString('Nama ayah</td><td>: Ayah Budi</td><td>Nama ibu</td><td>: Ibu Budi', $raporBudi);
+        $this->assertStringContainsString('Agama</td><td>: -', $raporSiswa);
         $this->assertStringNotContainsString('Rajin membaca', $raporSiswa);
         $this->assertMatchesRegularExpression('/Sakit<\/td><td class="angka">1 hari/', $raporBudi);
         $this->assertMatchesRegularExpression('/Sakit<\/td><td class="angka">0 hari/', $raporSiswa);

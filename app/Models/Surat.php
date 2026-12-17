@@ -13,7 +13,7 @@ class Surat extends Model
 
     protected $table = 'surat';
 
-    protected $fillable = ['arah', 'tahun', 'nomor_agenda', 'nomor_surat', 'tanggal', 'pihak', 'perihal', 'keperluan', 'siswa_id', 'berkas'];
+    protected $fillable = ['arah', 'tahun', 'nomor_agenda', 'nomor_surat', 'tanggal', 'pihak', 'perihal', 'keperluan', 'siswa_id', 'jenis', 'berkas'];
 
     protected function casts(): array
     {

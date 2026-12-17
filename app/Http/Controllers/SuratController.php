@@ -7,6 +7,7 @@ use App\Models\Surat;
 use App\Models\TahunAjaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -105,7 +106,43 @@ class SuratController extends Controller
             'pihak' => $siswa->nama,
             'perihal' => 'Surat keterangan siswa aktif',
             'siswa_id' => $siswa->id,
+            'jenis' => 'aktif',
         ]);
+
+        return redirect()->route('surat.cetak', $surat);
+    }
+
+    public function pindah(Siswa $siswa): View
+    {
+        return view('surat.pindah', compact('siswa'));
+    }
+
+    public function simpanPindah(Request $request, Siswa $siswa): RedirectResponse
+    {
+        if ($siswa->status !== 'aktif') {
+            return back()->with('gagal', 'Surat pindah hanya untuk siswa berstatus aktif. Surat yang sudah dibuat bisa dicetak ulang dari menu Surat.');
+        }
+        $data = $request->validate([
+            'sekolah_tujuan' => 'required|string|max:255',
+            'alasan' => 'required|string|max:255',
+            'ubah_status' => 'nullable|boolean',
+        ]);
+
+        $surat = DB::transaction(function () use ($siswa, $data, $request) {
+            if ($request->boolean('ubah_status')) {
+                $siswa->update(['status' => 'pindah']); // akun login ikut nonaktif lewat PunyaAkun
+            }
+
+            return Surat::catat([
+                'arah' => 'keluar',
+                'tanggal' => today()->toDateString(),
+                'pihak' => $data['sekolah_tujuan'],
+                'perihal' => "Surat keterangan pindah sekolah a.n. {$siswa->nama}",
+                'keperluan' => $data['alasan'],
+                'siswa_id' => $siswa->id,
+                'jenis' => 'pindah',
+            ]);
+        });
 
         return redirect()->route('surat.cetak', $surat);
     }

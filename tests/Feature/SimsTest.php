@@ -100,7 +100,7 @@ class SimsTest extends TestCase
             'admin' => [
                 route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
                 route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
-                route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa),
+                route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa), route('surat.pindah', $this->siswa),
                 route('pengumuman.index'), route('pengumuman.edit', $pengumuman),
             ],
             'admin kepsek' => [
@@ -356,6 +356,29 @@ class SimsTest extends TestCase
 
         $kode = config('sekolah.kode');
         $this->assertSame(['X/1', "001/$kode/X/2026", "002/$kode/X/2026", "001/$kode/I/2027"], Surat::orderBy('id')->pluck('nomor_surat')->all());
-        $this->get(route('surat.cetak', Surat::whereNotNull('siswa_id')->sole()))->assertSee('beasiswa')->assertSee('kelas 1A');
+        $this->get(route('surat.cetak', Surat::whereNotNull('siswa_id')->sole()))->assertSee('beasiswa')->assertSee('kelas 1A')->assertSee('siswa aktif');
+    }
+
+    public function test_surat_pindah_bernomor_dan_menonaktifkan_siswa(): void
+    {
+        $url = route('surat.pindah', $this->siswa);
+        $isi = ['sekolah_tujuan' => 'SD Negeri 2 Kota Baru', 'alasan' => 'mengikuti orang tua pindah tugas'];
+        $this->actingAs($this->kepsek)->post($url, $isi)->assertForbidden();
+        $this->actingAs($this->admin)->post($url, ['sekolah_tujuan' => ''])->assertSessionHasErrors(['sekolah_tujuan', 'alasan']);
+
+        // Tanpa centang: hanya surat, status tetap aktif.
+        $this->post($url, $isi)->assertRedirect();
+        $this->assertSame('aktif', $this->siswa->fresh()->status);
+        $respons = $this->post($url, [...$isi, 'ubah_status' => '1']);
+        $surat = Surat::latest('id')->first();
+        $respons->assertRedirect(route('surat.cetak', $surat));
+        $this->assertSame(['pindah', 'keluar', 'SD Negeri 2 Kota Baru', '002/'.config('sekolah.kode').'/X/2026'], [$surat->jenis, $surat->arah, $surat->pihak, $surat->nomor_surat]);
+        $this->assertSame('pindah', $this->siswa->fresh()->status);
+        $this->assertFalse($this->siswa->user->fresh()->aktif);
+
+        $this->get(route('surat.cetak', $surat))->assertOk()->assertSee('PINDAH SEKOLAH')->assertSee('SD Negeri 2 Kota Baru')
+            ->assertSee('mengikuti orang tua pindah tugas')->assertSee('Kelas</td><td>: 1A', false)->assertDontSee('siswa aktif');
+        $this->post($url, $isi)->assertSessionHas('gagal');
+        $this->assertSame(2, Surat::count());
     }
 }

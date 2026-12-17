@@ -101,6 +101,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::resource('surat', SuratController::class)->only('create', 'store', 'edit', 'update');
         Route::get('siswa/{siswa}/keterangan', [SuratController::class, 'keterangan'])->name('surat.keterangan');
         Route::post('siswa/{siswa}/keterangan', [SuratController::class, 'simpanKeterangan']);
+        Route::get('siswa/{siswa}/pindah', [SuratController::class, 'pindah'])->name('surat.pindah');
+        Route::post('siswa/{siswa}/pindah', [SuratController::class, 'simpanPindah']);
     });
 
     Route::middleware('role:admin,kepsek')->group(function () {

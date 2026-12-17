@@ -32,6 +32,6 @@
         </tbody>
     </table></div>{{ $surat->links() }}</div>
     @if ($admin)
-        <p class="redup">Surat keterangan siswa dibuat dari menu Siswa dan otomatis masuk agenda surat keluar.</p>
+        <p class="redup">Surat keterangan aktif dan surat pindah siswa dibuat dari menu Siswa dan otomatis masuk agenda surat keluar.</p>
     @endif
 </x-layout>

@@ -26,6 +26,7 @@
                             <a href="{{ route('siswa.edit', $s) }}">Ubah</a>
                             @if ($s->status === 'aktif')
                                 <a href="{{ route('surat.keterangan', $s) }}">Surat keterangan</a>
+                                <a href="{{ route('surat.pindah', $s) }}">Surat pindah</a>
                             @endif
                             <form method="post" action="{{ route('siswa.akun', $s) }}" @if ($s->user) data-konfirmasi="Reset password {{ $s->nama }}?" @endif>@csrf <button class="lunak kecil">{{ $s->user ? 'Reset password' : 'Buat akun' }}</button></form>
                             <form method="post" action="{{ route('siswa.destroy', $s) }}" data-konfirmasi="Hapus {{ $s->nama }}? Untuk siswa yang lulus atau pindah, ubah statusnya saja.">@csrf @method('delete') <button class="merah kecil">Hapus</button></form>

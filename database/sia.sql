@@ -326,7 +326,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -625,6 +625,7 @@ CREATE TABLE `surat` (
   `perihal` varchar(255) NOT NULL,
   `keperluan` varchar(255) DEFAULT NULL,
   `siswa_id` bigint(20) unsigned DEFAULT NULL,
+  `jenis` varchar(10) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `berkas` varchar(255) DEFAULT NULL,
@@ -810,7 +811,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2),(15,'2026_12_18_000003_add_jenis_ke_surat',3);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --
@@ -909,7 +910,7 @@ INSERT INTO `siswa` VALUES (1,5,'26101','0182490004','Betania Hutagalung','P','P
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `surat` DISABLE KEYS */;
-INSERT INTO `surat` VALUES (1,'masuk',2026,1,'421/105/DISDIK','2026-12-17','Dinas Pendidikan','Undangan rapat koordinasi',NULL,NULL,'2026-12-17 05:10:52','2026-12-17 05:10:52',NULL),(2,'keluar',2026,1,'001/SDN-CTH/XII/2026','2026-12-17','Orang tua/wali siswa','Pemberitahuan pembagian rapor',NULL,NULL,'2026-12-17 05:10:52','2026-12-17 05:10:52',NULL);
+INSERT INTO `surat` VALUES (1,'masuk',2026,1,'421/105/DISDIK','2026-12-17','Dinas Pendidikan','Undangan rapat koordinasi',NULL,NULL,NULL,'2026-12-17 05:10:52','2026-12-17 05:10:52',NULL),(2,'keluar',2026,1,'001/SDN-CTH/XII/2026','2026-12-17','Orang tua/wali siswa','Pemberitahuan pembagian rapor',NULL,NULL,NULL,'2026-12-17 05:10:52','2026-12-17 05:10:52',NULL);
 /*!40000 ALTER TABLE `surat` ENABLE KEYS */;
 
 --
@@ -936,7 +937,7 @@ INSERT INTO `tahun_ajaran` VALUES (1,2026,1,1,'2026-12-17 04:54:24','2026-12-17 
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'Administrator','admin','$2y$12$JU1DLHRMRbdcibhakhmfN.EiPvo06uKyN1BBkRqLOAjIE5l8JIJoK','admin',1,0,NULL,'2026-12-17 04:54:24','2026-12-17 05:07:47'),(2,'Kepala Sekolah Demo','kepsek','$2y$12$VNSRR5aWpEuTBxnCTJ5LAOUJLq2Hk2RWjIqluxbCLqcvwwTGG36/2','kepsek',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(3,'Warji Siregar, S.Pd.','1002','$2y$12$dQCFk0BepR00Fa69XMtr0.ZZtvWEDnkK2YuGSEXFmu2vUhcnQj9Gi','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(4,'Karimah Andriani, S.Pd.','1001','$2y$12$HMh4p6GAQtg6pJdrktgDderVIgBy9460X/.yb0clxOKIOKds/f/4S','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(5,'Betania Hutagalung','26101','$2y$12$TdjD/ZqTPjaYQfMFwJp9lOCnxgBOddo2a.l8cVs2ClbMY2TzaJGiG','siswa',1,0,NULL,'2026-12-17 05:10:50','2026-12-17 05:10:50');
+INSERT INTO `users` VALUES (1,'Administrator','admin','$2y$12$eUpPQ3h8J3Z22B7y.V8gu.RawIwQRurI348pq/EpXCwDud8jdhQ2q','admin',1,0,NULL,'2026-12-17 04:54:24','2026-12-17 05:07:47'),(2,'Kepala Sekolah Demo','kepsek','$2y$12$VNSRR5aWpEuTBxnCTJ5LAOUJLq2Hk2RWjIqluxbCLqcvwwTGG36/2','kepsek',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(3,'Warji Siregar, S.Pd.','1002','$2y$12$dQCFk0BepR00Fa69XMtr0.ZZtvWEDnkK2YuGSEXFmu2vUhcnQj9Gi','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(4,'Karimah Andriani, S.Pd.','1001','$2y$12$HMh4p6GAQtg6pJdrktgDderVIgBy9460X/.yb0clxOKIOKds/f/4S','guru',1,0,NULL,'2026-12-17 05:10:49','2026-12-17 05:10:49'),(5,'Betania Hutagalung','26101','$2y$12$TdjD/ZqTPjaYQfMFwJp9lOCnxgBOddo2a.l8cVs2ClbMY2TzaJGiG','siswa',1,0,NULL,'2026-12-17 05:10:50','2026-12-17 05:10:50');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

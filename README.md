@@ -64,6 +64,11 @@ Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
 
+## Siswa pindah
+
+Siswa > Surat pindah membuat surat keterangan pindah sekolah bernomor, tercatat di agenda surat keluar. Jika dicentang, status siswa sekaligus
+menjadi Pindah dan akunnya nonaktif. Surat yang sudah dibuat dicetak ulang dari menu Surat.
+
 ## Buku kas
 
 Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening Komite) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai

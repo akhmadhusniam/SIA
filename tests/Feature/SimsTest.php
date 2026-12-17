@@ -654,4 +654,23 @@ class SimsTest extends TestCase
         $this->actingAs($this->admin)->get(route('guru.show', $this->wali))->assertSee('Hapus guru')->assertSee('Reset password akun');
         $this->delete(route('guru.destroy', Guru::factory()->create()))->assertRedirect(route('guru.index'));
     }
+
+    public function test_cari_siswa_dan_guru_dari_menu_samping(): void
+    {
+        $this->siswa->update(['nama' => 'Sari Anak', 'nis' => '77001']);
+        $this->siswaLain->update(['nama' => 'Sari Lulus', 'status' => 'lulus']);
+        $this->wali->update(['nama' => 'Sari Guru', 'nip' => '19800101']);
+
+        $this->actingAs($this->kepsek)->get(route('dashboard'))->assertSee('role="search"', false);
+        $this->get(route('cari', ['q' => 'sari']))->assertOk()->assertSee('2 siswa dan 1 guru')
+            ->assertSeeInOrder(['Sari Anak', '1A', 'Aktif', 'Sari Lulus', 'Lulus', 'Guru', 'Sari Guru'])
+            ->assertSee('value="sari"', false);
+        $this->get(route('cari', ['q' => '77001']))->assertRedirect(route('siswa.show', $this->siswa));
+        $this->get(route('cari', ['q' => '1980']))->assertRedirect(route('guru.show', $this->wali));
+        $this->get(route('cari', ['q' => '<b>tidak ada']))->assertSee('Tidak ada siswa atau guru')->assertSee('&lt;b&gt;tidak ada', false);
+        $this->get(route('cari'))->assertSessionHasErrors('q');
+
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertDontSee('role="search"', false);
+        $this->get(route('cari', ['q' => 'sari']))->assertForbidden();
+    }
 }

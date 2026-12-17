@@ -86,6 +86,9 @@ absensinya sama sekali, masing-masing bertautan ke halaman pengisiannya.
 
 ## Profil siswa
 
+Admin dan kepala sekolah bisa mencari siswa dan guru dari kotak cari di menu samping (tekan / untuk langsung mengetik), menurut nama, NIS, atau NIP.
+Jika hasilnya hanya satu, profilnya langsung terbuka.
+
 Di menu Siswa, nama siswa membuka profilnya: identitas, orang tua dan tombol WhatsApp ke wali, kelas di tahun ajaran aktif, absensi semester berjalan,
 dan tagihan yang belum lunas. Surat keterangan, surat pindah, akun, dan hapus siswa ada di halaman ini. Bisa dibuka admin dan kepala sekolah;
 kepala sekolah hanya melihat.

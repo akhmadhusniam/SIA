@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AbsensiGuruController;
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CariController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
 use App\Http\Controllers\HariLiburController;
@@ -115,6 +116,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('siswa', [SiswaController::class, 'index'])->name('siswa.index');
         Route::get('siswa/{siswa}/induk', [SiswaController::class, 'induk'])->name('siswa.induk');
         Route::get('siswa/{siswa}', [SiswaController::class, 'show'])->name('siswa.show');
+        Route::get('cari', CariController::class)->name('cari');
         Route::get('guru', [GuruController::class, 'index'])->name('guru.index');
         Route::get('guru/{guru}', [GuruController::class, 'show'])->name('guru.show');
         Route::resource('kelas', KelasController::class)->only('index', 'show');

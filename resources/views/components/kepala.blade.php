@@ -10,5 +10,12 @@
         if (e.target.method !== 'post' || 'unduh' in e.target.dataset) return; // unduhan tidak memuat ulang halaman
         setTimeout(() => e.submitter && (e.submitter.disabled = true));
     });
+    addEventListener('keydown', (e) => {
+        const kotak = document.querySelector('.cari input');
+        if (e.key !== '/' || !kotak || e.target.closest('input, textarea, select, [contenteditable]')) return;
+        e.preventDefault();
+        kotak.closest('.samping').classList.add('terbuka');
+        kotak.focus();
+    });
     addEventListener('pageshow', () => document.querySelectorAll('button:disabled').forEach((b) => b.disabled = false));
 </script>

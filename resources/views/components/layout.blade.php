@@ -27,6 +27,11 @@
                 onclick="this.setAttribute('aria-expanded', this.closest('.samping').classList.toggle('terbuka'))"><x-ikon nama="menu" /> Menu</button>
         </div>
         <div class="laci" id="menu-utama">
+            @if ($user->lihatSemua())
+                <form class="cari" action="{{ route('cari') }}" role="search">
+                    <input type="search" name="q" value="{{ request()->routeIs('cari') ? request('q') : '' }}" placeholder="Cari siswa atau guru  ( / )" aria-label="Cari siswa atau guru menurut nama, NIS, atau NIP" maxlength="100" required>
+                </form>
+            @endif
             <nav aria-label="Menu utama">
                 @foreach ($menu as $kelompok => $isi)
                     @php $aktif = $isi->keys()->contains(fn ($rute) => Str::before($rute, '.') === $bagian); @endphp

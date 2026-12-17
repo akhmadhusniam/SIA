@@ -7,6 +7,7 @@ use App\Models\Absensi;
 use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\HariLibur;
+use App\Models\Jadwal;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Nilai;
@@ -533,5 +534,25 @@ class SimsTest extends TestCase
 
         $this->actingAs($this->wali->user)->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'S']]);
         $halaman()->assertDontSee('Kabari wali via WA');
+    }
+
+    public function test_beranda_guru_dan_siswa_menampilkan_jadwal_hari_ini(): void
+    {
+        // Hari ini Kamis (4) pukul 08.00.
+        Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => 4, 'mulai' => '07:30', 'selesai' => '08:40']);
+        Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => 4, 'mulai' => '10:10', 'selesai' => '11:20']);
+        Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => 5, 'mulai' => '13:00', 'selesai' => '14:00']);
+
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('Jadwal mengajar hari ini')
+            ->assertSeeInOrder(['07:30-08:40', 'Matematika', '1A', 'Sedang berlangsung', '10:10-11:20'])->assertDontSee('13:00-14:00');
+        $this->actingAs($this->guruLain->user)->get(route('dashboard'))->assertSee('Tidak ada jadwal hari ini');
+        $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Jadwal hari ini')
+            ->assertSeeInOrder(['07:30-08:40', 'Matematika', $this->wali->nama])->assertDontSee('13:00-14:00');
+        $this->actingAs($this->siswaLain->user)->get(route('dashboard'))->assertSee('Tidak ada jadwal hari ini'); // belum punya kelas
+
+        HariLibur::create(['mulai' => '2026-10-15', 'selesai' => '2026-10-15', 'keterangan' => 'Rapat guru']);
+        $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Hari ini libur: Rapat guru')->assertDontSee('07:30-08:40');
+        $this->travelTo('2026-10-18 08:00'); // Minggu
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('Hari ini libur.');
     }
 }

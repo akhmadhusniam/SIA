@@ -3,6 +3,7 @@
     @unless ($tahun)
         <div class="pesan gagal">Belum ada tahun ajaran aktif.</div>
     @endunless
+    @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal mengajar hari ini', 'guru' => true])
     @include('pengumuman.beranda')
     <section class="kartu"><h2>Kelas saya</h2>
         <div class="gulir"><table>

@@ -1,5 +1,6 @@
 <x-layout :title="$siswa->nama">
     <p>NIS {{ $siswa->nis }}</p>
+    @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal hari ini', 'guru' => false])
     @include('pengumuman.beranda')
     <section class="kartu"><h2>Rapor</h2>
         <div class="gulir"><table>

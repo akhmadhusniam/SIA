@@ -72,6 +72,8 @@ class DashboardController extends Controller
             'tahun' => $tahun,
             'kelas' => Kelas::untuk($user)->withCount('siswa')
                 ->withExists(['siswa as sudah_absen' => fn ($q) => $q->whereHas('absensi', fn ($a) => $a->where('tanggal', today()->toDateString()))])->get(),
+            'jadwalHariIni' => Jadwal::with('pengajaran.mapel', 'pengajaran.kelas')->where('hari', today()->dayOfWeekIso)
+                ->whereRelation('pengajaran', 'guru_id', $user->guru->id)->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->orderBy('mulai')->get(),
             'pengajaran' => Pengajaran::with('kelas', 'mapel')->where('guru_id', $user->guru->id)
                 ->whereRelation('kelas.tahunAjaran', 'aktif', true)->get()->sortBy(['kelas.nama', 'mapel.urutan']),
         ]);
@@ -79,8 +81,12 @@ class DashboardController extends Controller
 
     private function siswa(Siswa $siswa, ?TahunAjaran $tahun): View
     {
+        $kelasAktif = $tahun ? $siswa->kelasPada($tahun) : null;
+
         return view('dashboard.siswa', [
             'siswa' => $siswa,
+            'jadwalHariIni' => $kelasAktif ? Jadwal::with('pengajaran.mapel', 'pengajaran.guru')->where('hari', today()->dayOfWeekIso)
+                ->whereRelation('pengajaran', 'kelas_id', $kelasAktif->id)->orderBy('mulai')->get() : collect(),
             'tahun' => $tahun,
             'kelas' => $siswa->kelas()->with('tahunAjaran', 'wali')->orderByDesc('kelas.tahun_ajaran_id')->get(),
             'absensi' => $tahun

@@ -60,15 +60,23 @@ class AbsensiController extends Controller
         $f = $request->validate(['kelas_id' => 'nullable|integer', 'bulan' => 'nullable|date_format:Y-m']);
         $awal = Carbon::createFromFormat('!Y-m', $f['bulan'] ?? today()->format('Y-m'));
         [$daftarKelas, $kelas] = $this->pilihKelas($request);
-        $kelas?->load(['siswa.absensi' => fn ($q) => $q->whereBetween('tanggal', [$awal->toDateString(), $awal->copy()->endOfMonth()->toDateString()])]);
+        $akhir = $awal->copy()->endOfMonth()->toDateString();
+        $kelas?->load(['siswa.absensi' => fn ($q) => $q->whereBetween('tanggal', [$awal->toDateString(), $akhir])]);
+        $efektif = HariLibur::hariEfektif($awal->toDateString(), $akhir);
 
         if ($kelas && $request->boolean('ekspor')) {
-            return Excel::unduh("absensi-{$kelas->nama}-{$awal->format('Y-m')}", ['NIS', 'Nama', ...array_values(Absensi::STATUS)], $kelas->siswa->map(fn (Siswa $s) => [
-                $s->nis, $s->nama, ...array_map(fn ($kode) => $s->absensi->where('status', $kode)->count(), array_keys(Absensi::STATUS)),
+            return Excel::unduh("absensi-{$kelas->nama}-{$awal->format('Y-m')}", ['NIS', 'Nama', ...array_values(Absensi::STATUS), 'Hari efektif'], $kelas->siswa->map(fn (Siswa $s) => [
+                $s->nis, $s->nama, ...array_map(fn ($kode) => $s->absensi->where('status', $kode)->count(), array_keys(Absensi::STATUS)), $efektif->count(),
             ]));
         }
 
-        $efektif = HariLibur::hariEfektif($awal->toDateString(), $awal->copy()->endOfMonth()->toDateString());
+        if ($kelas && $request->boolean('cetak')) {
+            return view('absensi.cetak', [
+                'kelas' => $kelas->load('wali', 'tahunAjaran'), 'awal' => $awal, 'efektif' => $efektif,
+                'libur' => HariLibur::where('mulai', '<=', $akhir)->where('selesai', '>=', $awal->toDateString())->orderBy('mulai')->get(),
+            ]);
+        }
+
         $tercatat = $kelas?->siswa->flatMap->absensi->map(fn (Absensi $a) => $a->tanggal->toDateString())->unique() ?? collect();
 
         return view('absensi.rekap', [...compact('daftarKelas', 'kelas', 'awal', 'efektif'), 'belumDicatat' => HariLibur::belumDicatat($efektif, $tercatat)]);

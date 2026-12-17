@@ -174,7 +174,8 @@ class AdministrasiTest extends TestCase
         $bayar = $this->isiExcel($this->get(route('pembayaran.index', ['ekspor' => 1])));
         $this->assertSame([[30000, 0], [0, 20000]], [array_slice($bayar[1], 8, 2), array_slice($bayar[2], 8, 2)]);
 
-        $this->assertSame([$this->siswa->nis, '=1+1', 0, 1, 0, 0], $this->isiExcel($this->get(route('absensi.rekap', ['ekspor' => 1])))[1]);
+        // Oktober 2026: 27 hari Senin-Sabtu, tanpa hari libur.
+        $this->assertSame([$this->siswa->nis, '=1+1', 0, 1, 0, 0, 27], $this->isiExcel($this->get(route('absensi.rekap', ['ekspor' => 1])))[1]);
     }
 
     public function test_kelulusan_massal_hanya_untuk_tingkat_enam(): void

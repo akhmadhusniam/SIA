@@ -120,7 +120,6 @@ form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
     .ringkas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ringkas dd { font-size: 1.2rem; }
 }
-}
 
 .lembar { background: #fff; max-width: 210mm; margin: 1.5rem auto; padding: 18mm; border: 1px solid var(--garis); }
 .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: .75rem; margin-bottom: 1.25rem; }
@@ -170,3 +169,20 @@ form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
 .kp-alamat { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kp footer { display: flex; justify-content: space-between; align-items: end; padding: 1mm 3mm 1.5mm; font-size: 6pt; color: #333; }
 .kp footer span:last-child { text-align: right; }
+
+/* Daftar hadir bulanan: A4 mendatar, satu kolom per tanggal. */
+.lembar.lanskap { max-width: 297mm; padding: 10mm; }
+.lanskap h2 small { display: block; font-size: .8rem; font-weight: 400; }
+.daftar-hadir { table-layout: fixed; font-size: 7pt; }
+.daftar-hadir th, .daftar-hadir td { padding: .1rem 0; text-align: center; }
+.daftar-hadir th:nth-child(1), .daftar-hadir tbody td:nth-child(1) { width: 6mm; }
+.daftar-hadir th:nth-child(2) { width: 42mm; }
+.daftar-hadir td.nama { text-align: left; padding-left: .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.daftar-hadir .libur { background: #d9d9d9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lembar .keterangan { font-size: 8pt; margin: .25rem 0 0; }
+.lanskap h2 { margin: 0 0 .25rem; }
+.lanskap .identitas { margin-bottom: .4rem; }
+.lanskap .ttd { margin-top: .4rem; line-height: 1.3; }
+.lanskap .ttd .ruang { height: 2.6rem; }
+.daftar-hadir th, .daftar-hadir td { line-height: 1.15; }
+@media print { .lembar.lanskap { padding: 0; } }

@@ -90,6 +90,11 @@ Hari Minggu tidak perlu dicatat: Beranda memang tidak mengingatkan absensi pada 
 
 Rekap absensi bulanan siswa dan guru menampilkan jumlah hari efektif (Senin-Sabtu di luar hari libur) serta tanggal hari efektif yang belum ada
 absensinya sama sekali, masing-masing bertautan ke halaman pengisiannya.
+Ekspor Excel rekap absensi siswa menyertakan kolom hari efektif.
+
+Di rekap absensi siswa, "Cetak daftar hadir" membuat daftar hadir bulanan satu kelas di A4 mendatar: satu kolom per tanggal (tanda ✓ untuk hadir,
+S/I/A untuk lainnya), hari Minggu dan hari libur berarsir, jumlah per siswa, serta tanda tangan kepala sekolah dan wali kelas. Satu kelas sampai 28 siswa
+muat di satu halaman. Untuk bulan yang belum berjalan, lembar ini tercetak kosong dan bisa diisi tangan.
 
 ## Profil siswa
 

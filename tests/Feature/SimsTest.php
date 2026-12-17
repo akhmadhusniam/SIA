@@ -495,7 +495,18 @@ class SimsTest extends TestCase
         $this->actingAs($this->wali->user)->get(route('absensi.rekap', ['kelas_id' => $this->kelas->id, 'bulan' => '2026-10']))->assertOk()
             ->assertSee('Hari efektif: 24 hari')->assertSee('Belum ada absensi pada 10 hari efektif')
             ->assertSee($tautan('2026-10-02'))->assertSee($tautan('2026-10-13'))
-            ->assertDontSee($tautan('2026-10-01'))->assertDontSee($tautan('2026-10-14'))->assertDontSee($tautan('2026-10-19'));
+            ->assertDontSee($tautan('2026-10-01'))->assertDontSee($tautan('2026-10-14'))->assertDontSee($tautan('2026-10-19'))
+            ->assertSee('Cetak daftar hadir');
+
+        // Daftar hadir cetak: 31 kolom tanggal, Minggu (4 Oktober) dan libur (14 Oktober) berarsir.
+        Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => '2026-10-02', 'status' => 'S', 'dicatat_oleh' => $this->admin->id]);
+        $cetak = $this->get(route('absensi.rekap', ['kelas_id' => $this->kelas->id, 'bulan' => '2026-10', 'cetak' => 1]))->assertOk()
+            ->assertSee('DAFTAR HADIR SISWA')->assertSee('Oktober 2026')->assertSee('Wali kelas')->assertSee($this->wali->nama)
+            ->assertSeeInOrder(['<th class="libur">4</th>', '<th>5</th>', '<th class="libur">14</th>', '<th>31</th>'], false)
+            ->assertSeeInOrder([$this->siswa->nama, '<td>✓</td>', '<td>S</td>', '<td></td>', '<td class="libur"></td>'], false)
+            ->assertSee('Hari efektif: 24 hari')->assertSee('14 Okt–16 Okt (Libur daerah)');
+        $this->assertSame(4 + 31 + 4, substr_count($cetak->getContent(), '</th>')); // No, Nama, Tanggal, Jumlah; 31 tanggal; H/S/I/A
+        $this->assertSame(1, preg_match('/<td>1<\/td>\s*<td>1<\/td>\s*<td><\/td>\s*<td><\/td>\s*<\/tr>/', $cetak->getContent())); // H 1, S 1
 
         $this->actingAs($this->kepsek)->get(route('absensi-guru.rekap', ['bulan' => '2026-10']))->assertOk()
             ->assertSee('Hari efektif: 24 hari')->assertSee('Belum ada absensi pada 11 hari efektif');

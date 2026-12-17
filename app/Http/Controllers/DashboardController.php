@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\Absensi;
 use App\Models\Guru;
+use App\Models\Jadwal;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
+use App\Models\Pendaftar;
 use App\Models\Pengajaran;
 use App\Models\Pengeluaran;
 use App\Models\Pengumuman;
@@ -34,7 +36,19 @@ class DashboardController extends Controller
 
     private function sekolah(?TahunAjaran $tahun): View
     {
+        $hari = today()->toDateString();
+        // Hanya pada hari yang ada di jadwal (Senin-Sabtu); hari libur nasional tidak diketahui sistem.
+        $hariSekolah = $tahun && isset(Jadwal::HARI[today()->dayOfWeekIso]);
+
         return view('dashboard.sekolah', [
+            'kelasBelumAbsen' => $hariSekolah ? Kelas::where('tahun_ajaran_id', $tahun->id)
+                ->whereHas('siswa', fn ($q) => $q->where('status', 'aktif'))
+                ->whereDoesntHave('siswa.absensi', fn ($q) => $q->where('tanggal', $hari))
+                ->orderBy('nama')->get(['id', 'nama']) : collect(),
+            'guruBelumAbsen' => $hariSekolah ? Guru::where('aktif', true)->whereDoesntHave('absensi', fn ($q) => $q->where('tanggal', $hari))->count() : 0,
+            'siswaMenunggak' => Tagihan::belumLunas()->where('jatuh_tempo', '<', $hari)->distinct()->count('siswa_id'),
+            'pendaftarBaru' => Pendaftar::where('status', 'baru')->toBase()->selectRaw('tahun_ajaran_id, count(*) as n')
+                ->groupBy('tahun_ajaran_id')->orderByDesc('tahun_ajaran_id')->first(),
             'tahun' => $tahun,
             'jumlahSiswa' => Siswa::where('status', 'aktif')->count(),
             'jumlahGuru' => Guru::where('aktif', true)->count(),
@@ -54,7 +68,8 @@ class DashboardController extends Controller
     {
         return view('dashboard.guru', [
             'tahun' => $tahun,
-            'kelas' => Kelas::untuk($user)->withCount('siswa')->get(),
+            'kelas' => Kelas::untuk($user)->withCount('siswa')
+                ->withExists(['siswa as sudah_absen' => fn ($q) => $q->whereHas('absensi', fn ($a) => $a->where('tanggal', today()->toDateString()))])->get(),
             'pengajaran' => Pengajaran::with('kelas', 'mapel')->where('guru_id', $user->guru->id)
                 ->whereRelation('kelas.tahunAjaran', 'aktif', true)->get()->sortBy(['kelas.nama', 'mapel.urutan']),
         ]);

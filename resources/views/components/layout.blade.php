@@ -12,31 +12,44 @@
         'Tata usaha' => ['absensi-guru.index' => ['Absensi Guru', $staf], 'ppdb.index' => ['PPDB', $staf], 'pengumuman.index' => ['Pengumuman', [$r::Admin]], 'surat.index' => ['Surat', $staf], 'inventaris.index' => ['Inventaris', $staf], 'akun.index' => ['Akun Staf', [$r::Admin]], 'pengaturan.index' => ['Pengaturan', [$r::Admin]]],
     ])->map(fn ($isi) => collect($isi)->filter(fn ($m) => in_array($user->role, $m[1], true))->map(fn ($m) => $m[0]))->filter->isNotEmpty();
     $bagian = Str::before(Route::currentRouteName(), '.');
+    // Menu pendek (guru, siswa) selalu terbuka; menu panjang hanya membuka kelompok halaman yang sedang dibuka.
+    $lipat = $menu->flatten()->count() > 10;
 @endphp
 <!DOCTYPE html>
 <html lang="id">
 <head><x-kepala :title="$title" /></head>
 <body>
 <div class="kerangka">
-    <div class="samping">
-        <strong>{{ config('app.name') }} <small>{{ config('sekolah.nama') }}</small></strong>
-        <nav aria-label="Menu utama">
-            @foreach ($menu as $kelompok => $isi)
-                @if ($kelompok)
-                    <span>{{ $kelompok }}</span>
-                @endif
-                @foreach ($isi as $rute => $label)
-                    <a href="{{ route($rute) }}" @if ($bagian === Str::before($rute, '.')) aria-current="page" @endif>{{ $label }}</a>
-                @endforeach
-            @endforeach
-        </nav>
-    </div>
-    <div class="isi">
-        <div class="atas">
-            <span>{{ $user->name }} ({{ $user->role->label() }})</span>
-            <a href="{{ route('password.edit') }}">Ganti password</a>
-            <form method="post" action="{{ route('logout') }}">@csrf <button class="lunak kecil">Keluar</button></form>
+    <aside class="samping">
+        <div class="merek">
+            <strong>{{ config('app.name') }} <small>{{ config('sekolah.nama') }}</small></strong>
+            <button type="button" class="buka-menu lunak kecil" aria-expanded="false" aria-controls="menu-utama"
+                onclick="this.setAttribute('aria-expanded', this.closest('.samping').classList.toggle('terbuka'))"><x-ikon nama="menu" /> Menu</button>
         </div>
+        <div class="laci" id="menu-utama">
+            <nav aria-label="Menu utama">
+                @foreach ($menu as $kelompok => $isi)
+                    @php $aktif = $isi->keys()->contains(fn ($rute) => Str::before($rute, '.') === $bagian); @endphp
+                    @if ($kelompok)
+                        <details @if (! $lipat || $aktif) open @endif>
+                            <summary>{{ $kelompok }}</summary>
+                    @endif
+                    @foreach ($isi as $rute => $label)
+                        <a href="{{ route($rute) }}" @if ($bagian === Str::before($rute, '.')) aria-current="page" @endif><x-ikon :nama="Str::before($rute, '.')" /> {{ $label }}</a>
+                    @endforeach
+                    @if ($kelompok)
+                        </details>
+                    @endif
+                @endforeach
+            </nav>
+            <div class="pengguna">
+                <span>{{ $user->name }} <small>{{ $user->role->label() }}</small></span>
+                <a href="{{ route('password.edit') }}">Ganti password</a>
+                <form method="post" action="{{ route('logout') }}">@csrf <button class="kecil keluar"><x-ikon nama="keluar" /> Keluar</button></form>
+            </div>
+        </div>
+    </aside>
+    <div class="isi">
         <main>
             <div class="judul"><h1>{{ $title }}</h1><div class="aksi">{{ $aksi ?? '' }}</div></div>
             @if (session('sukses'))

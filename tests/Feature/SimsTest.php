@@ -433,4 +433,25 @@ class SimsTest extends TestCase
         $this->post($url, $isi)->assertSessionHas('gagal');
         $this->assertSame(2, Surat::count());
     }
+
+    public function test_beranda_menampilkan_yang_perlu_ditindaklanjuti(): void
+    {
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertOk()
+            ->assertSee('1 kelas belum mengisi absensi hari ini')->assertSee(route('absensi.index', ['kelas_id' => $this->kelas->id]), false)
+            ->assertSee('2 guru belum dicatat')->assertDontSee('tagihan lewat jatuh tempo')->assertSee('Tambah siswa');
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('Belum diisi');
+
+        Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => today()->toDateString(), 'status' => 'H', 'dicatat_oleh' => $this->admin->id]);
+        foreach ([$this->wali, $this->guruLain] as $g) {
+            $g->absensi()->create(['tanggal' => today()->toDateString(), 'status' => 'H', 'dicatat_oleh' => $this->admin->id]);
+        }
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertSee('Tidak ada yang perlu ditindaklanjuti');
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('Sudah diisi');
+
+        $this->buatTagihan(); // jatuh tempo 10 September, belum dibayar
+        $this->actingAs($this->kepsek)->get(route('dashboard'))->assertSee('1 siswa punya tagihan lewat jatuh tempo')->assertDontSee('Tambah siswa');
+
+        $this->travelTo('2026-10-18 08:00'); // Minggu: absensi tidak ditagih
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('belum mengisi absensi')->assertDontSee('guru belum dicatat');
+    }
 }

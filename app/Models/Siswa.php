@@ -70,4 +70,18 @@ class Siswa extends Model
     {
         return $this->kelas()->where('kelas.tahun_ajaran_id', $tahun->id)->first();
     }
+
+    /** Telepon wali dalam format wa.me (628...), atau null jika bukan nomor HP Indonesia. */
+    public function nomorWhatsapp(): ?string
+    {
+        $n = preg_replace('/\D/', '', (string) $this->telepon_wali);
+        $n = match (true) {
+            str_starts_with($n, '62') => $n,
+            str_starts_with($n, '0') => '62'.substr($n, 1),
+            str_starts_with($n, '8') => '62'.$n,
+            default => '',
+        };
+
+        return preg_match('/^628\d{7,11}$/', $n) ? $n : null;
+    }
 }

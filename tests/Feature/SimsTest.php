@@ -498,4 +498,24 @@ class SimsTest extends TestCase
             ->assertSee('Hari efektif: 24 hari')->assertSee('Belum ada absensi pada 11 hari efektif');
         $this->get(route('absensi-guru.rekap', ['bulan' => '2026-09']))->assertSee('Hari efektif: 26 hari')->assertSee('Belum ada absensi pada 26 hari efektif');
     }
+
+    public function test_pengingat_tagihan_lewat_whatsapp(): void
+    {
+        $nomor = fn (?string $telepon) => (new Siswa(['telepon_wali' => $telepon]))->nomorWhatsapp();
+        $this->assertSame(['6281234567890', '6281234567890', '6281234567890', '6281234567890'], array_map($nomor, ['0812-3456-7890', '+62 812 3456 7890', '6281234567890', '81234567890']));
+        $this->assertSame([null, null, null], array_map($nomor, [null, '(021) 5551234', '0812']));
+
+        $this->siswa->update(['nama_wali' => 'Bu Sari', 'telepon_wali' => '0812-3456-7890']);
+        $tagihan = $this->buatTagihan(); // SPP 2026-09, jatuh tempo 10 September
+        $this->bayar($tagihan, 40000);
+        $pesan = "Yth. Bapak/Ibu Bu Sari,\n\nKami mengingatkan bahwa tagihan SPP bulan September 2026 atas nama {$this->siswa->nama} sebesar Rp 60.000, jatuh tempo 10 September 2026, belum lunas.";
+        $this->get(route('tagihan.index'))->assertSee('https://wa.me/6281234567890?text='.rawurlencode($pesan), false);
+        $this->actingAs($this->kepsek)->get(route('tagihan.index'))->assertDontSee('Ingatkan via WA');
+
+        $this->siswa->update(['telepon_wali' => '021-5551234']);
+        $this->actingAs($this->admin)->get(route('tagihan.index'))->assertDontSee('Ingatkan via WA');
+        $this->siswa->update(['telepon_wali' => '0812-3456-7890']);
+        $this->bayar($tagihan, 60000);
+        $this->get(route('tagihan.index'))->assertSee('Lunas')->assertDontSee('Ingatkan via WA');
+    }
 }

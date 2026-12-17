@@ -62,6 +62,9 @@ Akta dan kartu keluarga disimpan di `storage/app/private/ppdb` dan ikut terhapus
 Tagihan > Cetak surat tunggakan membuat satu surat per siswa untuk tagihan yang lewat jatuh tempo, mengikuti saringan kelas dan nama.
 Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
 
+Di daftar tagihan, admin bisa menekan "Ingatkan via WA" pada tagihan yang belum lunas. WhatsApp (aplikasi atau WhatsApp Web) terbuka dengan pesan pengingat
+yang sudah terisi ke nomor telepon wali; pesan baru terkirim setelah petugas menekan kirim. Tombol tidak muncul jika telepon wali kosong atau bukan nomor HP.
+
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
 
 ## Hari libur

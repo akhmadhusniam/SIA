@@ -1,3 +1,4 @@
+@php($admin = auth()->user()->role === \App\Enums\Role::Admin)
 <x-layout title="Tagihan">
     <form class="kartu baris">
         <x-input name="q" label="Cari nama atau NIS" type="search" :value="request('q')" />
@@ -23,14 +24,18 @@
                             <span class="lencana">Belum lunas</span>
                         @endif
                     </td>
-                    <td><a href="{{ route('tagihan.show', $t->id) }}">Rincian</a></td></tr>
+                    <td><div class="aksi"><a href="{{ route('tagihan.show', $t->id) }}">Rincian</a>
+                        @if ($admin && $t->sisa > 0 && ($wa = $t->tautanWhatsapp()))
+                            <a class="tombol lunak kecil" href="{{ $wa }}" target="_blank" rel="noopener">Ingatkan via WA</a>
+                        @endif
+                    </div></td></tr>
             @empty
                 <tr><td colspan="7">Tidak ada tagihan yang cocok.</td></tr>
             @endforelse
             </tbody>
         </table></div>{{ $tagihan->links() }}
     </div>
-    @if (auth()->user()->role === \App\Enums\Role::Admin && $kelas->isNotEmpty())
+    @if ($admin && $kelas->isNotEmpty())
         <form class="kartu" method="post" action="{{ route('tagihan.store') }}">
             @csrf
             <h2>Buat tagihan massal</h2>

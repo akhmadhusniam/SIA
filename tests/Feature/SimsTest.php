@@ -673,4 +673,25 @@ class SimsTest extends TestCase
         $this->actingAs($this->wali->user)->get(route('dashboard'))->assertDontSee('role="search"', false);
         $this->get(route('cari', ['q' => 'sari']))->assertForbidden();
     }
+
+    public function test_beranda_siswa_meringkas_kehadiran_tagihan_dan_rapor(): void
+    {
+        $beranda = fn () => $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertOk();
+        $beranda()->assertSeeInOrder(['Ringkasan', 'Kehadiran hari ini', 'Belum dicatat', 'Tagihan belum lunas', 'Rp 0', 'Rapor terbaru', 'Belum ada yang terbit'])
+            ->assertSee('Kelas 1A, wali kelas '.$this->wali->nama);
+
+        Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => today(), 'status' => 'S', 'dicatat_oleh' => $this->admin->id]);
+        $this->bayar($this->buatTagihan(100000), 40000); // jatuh tempo September: lewat
+        Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'SPP', 'periode' => '2026-11', 'nominal' => 75000, 'jatuh_tempo' => '2026-11-10']);
+        $this->kelas->update(['rapor_terbit_1' => now()]);
+
+        $beranda()->assertSeeInOrder(['Kehadiran hari ini', 'Sakit', 'Tagihan belum lunas', 'Rp 135.000', '1 lewat jatuh tempo',
+            'Rapor terbaru', 'Semester 1 '.$this->tahun->nama])
+            ->assertSee(route('rapor.show', [$this->siswa, $this->tahun, 1]))
+            ->assertSeeInOrder(['SPP 2026-11', 'Rp 75.000', 'SPP 2026-09', 'Rp 60.000', 'Lewat jatuh tempo']);
+
+        HariLibur::create(['mulai' => today(), 'selesai' => today(), 'keterangan' => 'Libur sekolah']);
+        Absensi::query()->delete();
+        $beranda()->assertSeeInOrder(['Kehadiran hari ini', 'Libur']);
+    }
 }

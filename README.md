@@ -68,6 +68,9 @@ Dengan cara yang sama, di halaman absensi harian siswa yang tersimpan Alpa diber
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
 
+Beranda akun siswa/orang tua dibuka dengan ringkasan: kehadiran anak hari ini, jumlah tagihan yang belum lunas beserta berapa yang lewat jatuh tempo,
+dan tautan ke rapor terbaru yang sudah terbit.
+
 ## Jurnal mengajar
 
 Guru mencatat materi yang diajarkan di Akademik > Jurnal Mengajar: satu jurnal untuk satu mata pelajaran di satu kelas per hari, dengan catatan opsional.

@@ -1,5 +1,39 @@
 <x-layout :title="$siswa->nama">
-    <p>NIS {{ $siswa->nis }}</p>
+    @php
+        $hariIni = $absensi->first(fn ($a) => $a->tanggal->isToday());
+        $belumLunas = $tagihan->filter(fn ($t) => $t->sisa > 0);
+        $menunggak = $belumLunas->filter(fn ($t) => $t->jatuh_tempo->lt(today()));
+        // Rapor terbit terbaru: kelas diurutkan dari tahun ajaran terbaru, semester 2 lebih baru dari 1.
+        $raporBaru = $kelas->flatMap(fn ($k) => collect([2, 1])->filter(fn ($s) => $k->raporTerbit($s))->map(fn ($s) => [$k, $s]))->first();
+    @endphp
+    @include('dashboard.sapa')
+    <section class="kartu"><h2>Ringkasan</h2>
+        <dl class="ringkas">
+            <div><dt>Kehadiran hari ini</dt><dd>
+                @if ($hariIni)
+                    <span class="lencana {{ $hariIni->status === 'H' ? 'ok' : 'awas' }}">{{ \App\Models\Absensi::STATUS[$hariIni->status] }}</span>
+                @elseif ($libur || ! isset(\App\Models\Jadwal::HARI[today()->dayOfWeekIso]))
+                    <span class="lencana">Libur</span>
+                @else
+                    <span class="lencana">Belum dicatat</span>
+                @endif
+            </dd></div>
+            <div><dt>Tagihan belum lunas</dt><dd>@rupiah($belumLunas->sum('sisa'))</dd>
+                @if ($menunggak->isNotEmpty())
+                    <dd><span class="lencana awas">{{ $menunggak->count() }} lewat jatuh tempo</span></dd>
+                @endif
+            </div>
+            <div><dt>Rapor terbaru</dt><dd>
+                @if ($raporBaru)
+                    @php([$k, $s] = $raporBaru)
+                    <a href="{{ route('rapor.show', [$siswa, $k->tahunAjaran, $s]) }}">Semester {{ $s }} {{ $k->tahunAjaran->nama }}</a>
+                @else
+                    <span class="redup">Belum ada yang terbit</span>
+                @endif
+            </dd></div>
+        </dl>
+        <p class="redup">NIS {{ $siswa->nis }}{{ $kelas->first()?->tahunAjaran->aktif ? ' · Kelas '.$kelas->first()->nama.', wali kelas '.($kelas->first()->wali?->nama ?? '-') : '' }}</p>
+    </section>
     @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal hari ini', 'guru' => false])
     @include('pengumuman.beranda')
     <section class="kartu"><h2>Rapor</h2>
@@ -44,6 +78,7 @@
                     <td class="angka">
                         @if ($t->sisa > 0)
                             @rupiah($t->sisa)
+                            @if ($t->jatuh_tempo->lt(today()))<br><span class="lencana awas">Lewat jatuh tempo</span>@endif
                         @else
                             <span class="lencana ok">Lunas</span>
                         @endif

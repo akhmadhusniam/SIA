@@ -45,6 +45,8 @@ th { font-size: .85rem; color: var(--redup); font-weight: 600; }
 .ringkas dt { color: var(--redup); font-size: .85rem; }
 .ringkas dd { margin: .15rem 0 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ringkas a { color: inherit; text-decoration: none; }
+.ringkas dd .lencana, .ringkas dd > a, .ringkas dd > .redup { font-size: 1rem; }
+.ringkas dd > a { color: var(--utama); text-decoration: underline; }
 .ringkas > div:has(> dt > a) { border-radius: 8px; padding: .5rem .65rem; margin: -.5rem -.65rem; }
 .ringkas > div:has(> dt > a):hover { background: var(--latar); }
 .ringkas > div:has(> dt > a) dt a::after { content: ' ›'; }

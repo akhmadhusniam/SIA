@@ -27,8 +27,8 @@ class SiswaController extends Controller
 
         if ($request->boolean('ekspor')) {
             return Excel::unduh('siswa', [...ImporSiswaController::KOLOM, 'Status'], $query->get()->map(fn (Siswa $s) => [
-                $s->nis, $s->nisn, $s->nama, $s->jenis_kelamin, $s->tempat_lahir, $s->tanggal_lahir, $s->alamat,
-                $s->nama_wali, $s->telepon_wali, $s->kelas->first()?->nama, Siswa::STATUS[$s->status],
+                $s->nis, $s->nisn, $s->nama, $s->jenis_kelamin, $s->agama, $s->tempat_lahir, $s->tanggal_lahir, $s->alamat,
+                $s->nama_ayah, $s->nama_ibu, $s->nama_wali, $s->telepon_wali, $s->kelas->first()?->nama, Siswa::STATUS[$s->status],
             ]));
         }
 
@@ -97,9 +97,13 @@ class SiswaController extends Controller
             'nisn' => ['nullable', 'digits:10', Rule::unique('siswa')->ignore($siswa)],
             'nama' => 'required|string|max:255',
             'jenis_kelamin' => 'required|in:L,P',
+            // Tidak wajib, supaya template impor lama dan daftar ulang PPDB tetap bisa dipakai.
+            'agama' => ['nullable', Rule::in(Siswa::AGAMA)],
             'tempat_lahir' => 'required|string|max:255',
             'tanggal_lahir' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
             'alamat' => 'required|string|max:500',
+            'nama_ayah' => 'nullable|string|max:255',
+            'nama_ibu' => 'nullable|string|max:255',
             'nama_wali' => 'required|string|max:255',
             'telepon_wali' => 'nullable|string|max:20',
             'status' => ['required', Rule::in(array_keys(Siswa::STATUS))],

@@ -38,7 +38,7 @@ return [
         'baik' => 'jumlah baik', 'rusak_ringan' => 'jumlah rusak ringan', 'rusak_berat' => 'jumlah rusak berat',
         'name' => 'nama', 'nis' => 'NIS', 'nisn' => 'NISN', 'nip' => 'NIP', 'kkm' => 'KKM', 'role' => 'peran',
         'jenis_kelamin' => 'jenis kelamin', 'tempat_lahir' => 'tempat lahir', 'tanggal_lahir' => 'tanggal lahir',
-        'nama_wali' => 'nama wali', 'telepon_wali' => 'telepon wali', 'wali_guru_id' => 'wali kelas',
+        'nama_wali' => 'nama wali', 'nama_ayah' => 'nama ayah', 'nama_ibu' => 'nama ibu', 'telepon_wali' => 'telepon wali', 'wali_guru_id' => 'wali kelas',
         'tahun_ajaran_id' => 'tahun ajaran', 'tahun_mulai' => 'tahun mulai', 'siswa_id' => 'siswa', 'siswa_id.*' => 'siswa',
         'kelas.*' => 'kelas', 'guru.*' => 'guru', 'password_lama' => 'password lama', 'jatuh_tempo' => 'jatuh tempo',
         'alasan_batal' => 'alasan pembatalan', 'nomor_surat' => 'nomor surat', 'status.*' => 'status', 'keterangan.*' => 'keterangan',

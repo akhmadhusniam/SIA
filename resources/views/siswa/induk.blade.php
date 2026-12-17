@@ -3,8 +3,10 @@
     <table class="identitas">
         <tr><td>Nama</td><td>: {{ $siswa->nama }}</td><td>NIS / NISN</td><td>: {{ $siswa->nis }} / {{ $siswa->nisn ?? '-' }}</td></tr>
         <tr><td>Jenis kelamin</td><td>: {{ $siswa->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</td><td>Status</td><td>: {{ \App\Models\Siswa::STATUS[$siswa->status] }}</td></tr>
+        <tr><td>Agama</td><td colspan="3">: {{ $siswa->agama ?? '-' }}</td></tr>
         <tr><td>Tempat, tanggal lahir</td><td>: {{ $siswa->tempat_lahir }}, {{ $siswa->tanggal_lahir->translatedFormat('d F Y') }}</td><td>{{ $masuk ? 'Pindahan dari' : 'Asal TK/PAUD' }}</td><td>: {{ $masuk ? $masuk->pihak.' ('.$masuk->tanggal->translatedFormat('d M Y').')' : ($pendaftar?->asal_sekolah ?? '-') }}</td></tr>
         <tr><td>Alamat</td><td colspan="3">: {{ $siswa->alamat }}</td></tr>
+        <tr><td>Nama ayah</td><td>: {{ $siswa->nama_ayah ?? '-' }}</td><td>Nama ibu</td><td>: {{ $siswa->nama_ibu ?? '-' }}</td></tr>
         <tr><td>Orang tua/wali</td><td colspan="3">: {{ $siswa->nama_wali }}{{ $siswa->telepon_wali ? ", telp. {$siswa->telepon_wali}" : '' }}</td></tr>
     </table>
 

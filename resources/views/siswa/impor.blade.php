@@ -10,9 +10,12 @@
                 <tr><td>NISN</td><td>Tidak</td><td>10 digit</td></tr>
                 <tr><td>Nama</td><td>Ya</td><td>Nama lengkap</td></tr>
                 <tr><td>L/P</td><td>Ya</td><td>L atau P</td></tr>
+                <tr><td>Agama</td><td>Tidak</td><td>{{ implode(', ', \App\Models\Siswa::AGAMA) }}</td></tr>
                 <tr><td>Tempat Lahir</td><td>Ya</td><td>Contoh: Bandung</td></tr>
                 <tr><td>Tanggal Lahir</td><td>Ya</td><td>Hari/bulan/tahun, contoh: 25/03/2019</td></tr>
                 <tr><td>Alamat</td><td>Ya</td><td>Alamat rumah</td></tr>
+                <tr><td>Nama Ayah</td><td>Tidak</td><td>Nama ayah kandung</td></tr>
+                <tr><td>Nama Ibu</td><td>Tidak</td><td>Nama ibu kandung</td></tr>
                 <tr><td>Nama Wali</td><td>Ya</td><td>Nama orang tua atau wali</td></tr>
                 <tr><td>Telepon Wali</td><td>Tidak</td><td>Contoh: 081234567890</td></tr>
                 <tr><td>Kelas</td><td>Tidak</td>

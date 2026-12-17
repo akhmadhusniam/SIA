@@ -14,13 +14,16 @@ class Siswa extends Model
 {
     use HasFactory, PunyaAkun;
 
+    /** Pilihan agama mengikuti Dapodik. */
+    public const AGAMA = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu', 'Kepercayaan terhadap Tuhan YME'];
+
     public const STATUS = ['aktif' => 'Aktif', 'lulus' => 'Lulus', 'pindah' => 'Pindah', 'keluar' => 'Keluar'];
 
     protected $table = 'siswa';
 
     protected $fillable = [
-        'nis', 'nisn', 'nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
-        'alamat', 'nama_wali', 'telepon_wali', 'status',
+        'nis', 'nisn', 'nama', 'jenis_kelamin', 'agama', 'tempat_lahir', 'tanggal_lahir',
+        'alamat', 'nama_ayah', 'nama_ibu', 'nama_wali', 'telepon_wali', 'status',
     ];
 
     protected function casts(): array

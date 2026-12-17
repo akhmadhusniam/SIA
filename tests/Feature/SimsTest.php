@@ -8,6 +8,7 @@ use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Jadwal;
+use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Nilai;
@@ -554,5 +555,35 @@ class SimsTest extends TestCase
         $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Hari ini libur: Rapat guru')->assertDontSee('07:30-08:40');
         $this->travelTo('2026-10-18 08:00'); // Minggu
         $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('Hari ini libur.');
+    }
+
+    public function test_jurnal_mengajar_diisi_guru_dan_dilihat_kepala_sekolah(): void
+    {
+        Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => 4, 'mulai' => '07:30', 'selesai' => '08:40']);
+        $isi = ['pengajaran_id' => $this->pengajaran->id, 'tanggal' => '2026-10-15', 'materi' => 'Penjumlahan bersusun', 'catatan' => 'Budi perlu <b>latihan</b>'];
+        $tautan = route('jurnal.index', ['pengajaran_id' => $this->pengajaran->id, 'tanggal' => '2026-10-15']);
+
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee($tautan);
+        $this->put(route('jurnal.store'), [...$isi, 'tanggal' => '2026-10-16'])->assertSessionHasErrors('tanggal'); // belum terjadi
+        $this->actingAs($this->guruLain->user)->put(route('jurnal.store'), $isi)->assertSessionHasErrors('pengajaran_id'); // bukan mapelnya
+        $this->actingAs($this->wali->user)->put(route('jurnal.store'), $isi)->assertSessionHasNoErrors()->assertRedirect(route('jurnal.index', ['bulan' => '2026-10']));
+        $this->put(route('jurnal.store'), [...$isi, 'materi' => 'Pengurangan bersusun'])->assertSessionHasNoErrors(); // menyimpan ulang = mengubah
+        $jurnal = JurnalMengajar::sole();
+        $this->assertSame(['Pengurangan bersusun', $this->wali->id], [$jurnal->materi, $jurnal->guru_id]);
+
+        $this->get(route('dashboard'))->assertSee('Terisi')->assertDontSee($tautan);
+        $this->get($tautan)->assertSee('Ubah jurnal')->assertSee('value="Pengurangan bersusun"', false);
+        $this->get(route('jurnal.index'))->assertSee('Pengurangan bersusun')->assertSee('Budi perlu &lt;b&gt;latihan', false);
+        $this->actingAs($this->guruLain->user)->get(route('jurnal.index'))->assertDontSee('Pengurangan bersusun');
+        $this->delete(route('jurnal.destroy', $jurnal))->assertForbidden();
+
+        $this->actingAs($this->kepsek)->get(route('jurnal.index', ['guru_id' => $this->wali->id]))->assertSee('Pengurangan bersusun')
+            ->assertSee($this->wali->nama)->assertDontSee('Isi jurnal')->assertDontSee('Hapus');
+        $this->get(route('jurnal.index', ['guru_id' => $this->guruLain->id]))->assertDontSee('Pengurangan bersusun');
+        $this->get(route('jurnal.index', ['ekspor' => 1]))->assertOk()->assertDownload('jurnal-mengajar-2026-10.xlsx');
+        $this->put(route('jurnal.store'), $isi)->assertForbidden();
+
+        $this->actingAs($this->wali->user)->delete(route('jurnal.destroy', $jurnal));
+        $this->assertModelMissing($jurnal);
     }
 }

@@ -13,7 +13,7 @@ class DataDemoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const TABEL = ['jadwal', 'absensi_guru', 'inventaris', 'penerimaan', 'pengeluaran', 'pindah_kas', 'pendaftar', 'kokurikuler', 'kokurikuler_siswa', 'hari_libur'];
+    private const TABEL = ['jadwal', 'absensi_guru', 'inventaris', 'penerimaan', 'pengeluaran', 'pindah_kas', 'pendaftar', 'kokurikuler', 'kokurikuler_siswa', 'hari_libur', 'jurnal_mengajar'];
 
     public function test_data_demo_aman_diulang_dan_saldo_tidak_pernah_minus(): void
     {

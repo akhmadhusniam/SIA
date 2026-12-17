@@ -10,6 +10,7 @@ use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\ImporSiswaController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KasController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KokurikulerController;
@@ -145,6 +146,9 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         // Hak ubah diperiksa Gate kelola-kokurikuler di controller.
         Route::resource('kokurikuler', KokurikulerController::class)->only('index', 'store', 'show', 'update', 'destroy');
         Route::put('kokurikuler/{kokurikuler}/nilai', [KokurikulerController::class, 'nilai'])->name('kokurikuler.nilai');
+        Route::get('jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
+        Route::put('jurnal', [JurnalController::class, 'store'])->middleware('role:guru')->name('jurnal.store');
+        Route::delete('jurnal/{jurnal}', [JurnalController::class, 'destroy'])->middleware('role:guru')->name('jurnal.destroy');
     });
 
     // Siswa hanya melihat miliknya sendiri; dijaga Gate di controller.

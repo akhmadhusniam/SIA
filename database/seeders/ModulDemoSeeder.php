@@ -8,6 +8,7 @@ use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Inventaris;
 use App\Models\Jadwal;
+use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\Kokurikuler;
 use App\Models\Pendaftar;
@@ -20,9 +21,10 @@ use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, dan hari libur. Modul yang sudah berisi dilewati, jadi aman diulang. */
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, dan jurnal mengajar. Modul yang sudah berisi dilewati, jadi aman diulang. */
 class ModulDemoSeeder extends Seeder
 {
     private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
@@ -40,6 +42,7 @@ class ModulDemoSeeder extends Seeder
             Pendaftar::exists() || $this->ppdb($tahun);
             Kokurikuler::exists() || $this->kokurikuler($tahun);
             HariLibur::exists() || $this->hariLibur($tahun);
+            JurnalMengajar::exists() || $this->jurnal(); // setelah jadwal dan hari libur
         });
     }
 
@@ -197,6 +200,23 @@ class ModulDemoSeeder extends Seeder
         $y = $tahun->tahun_mulai;
         foreach ([["$y-08-17", "$y-08-17", 'Hari Kemerdekaan RI'], ["$y-12-21", ($y + 1).'-01-02', 'Libur semester 1'], [($y + 1).'-06-22', ($y + 1).'-07-11', 'Libur kenaikan kelas']] as [$mulai, $selesai, $keterangan]) {
             HariLibur::create(compact('mulai', 'selesai', 'keterangan'));
+        }
+    }
+
+    /** Jurnal untuk setiap jam pelajaran pada 10 hari efektif terakhir; mapel yang dua kali sehari cukup satu jurnal. */
+    private function jurnal(): void
+    {
+        $jadwal = Jadwal::with('pengajaran.mapel')->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->orderBy('mulai')->get()->groupBy('hari');
+        $ke = [];
+        foreach (HariLibur::hariEfektif(today()->subDays(20)->toDateString(), today()->toDateString())->take(-10) as $tanggal) {
+            foreach ($jadwal[Carbon::parse($tanggal)->dayOfWeekIso] ?? [] as $j) {
+                $p = $j->pengajaran;
+                if (JurnalMengajar::where(['pengajaran_id' => $p->id, 'tanggal' => $tanggal])->exists()) {
+                    continue;
+                }
+                $ke[$p->id] = ($ke[$p->id] ?? 0) + 1;
+                JurnalMengajar::create(['pengajaran_id' => $p->id, 'guru_id' => $p->guru_id, 'tanggal' => $tanggal, 'materi' => "{$p->mapel->nama}: pertemuan ke-{$ke[$p->id]}"]);
+            }
         }
     }
 }

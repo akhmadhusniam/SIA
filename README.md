@@ -14,7 +14,7 @@ Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap ka
 
 ### Memasang lewat `database/sia.sql`
 
-Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, pendaftar PPDB, kokurikuler, pengumuman, dan hari libur):
+Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, pendaftar PPDB, kokurikuler, pengumuman, hari libur, dan jurnal mengajar):
 
 1. Di phpMyAdmin, buka tab Import, pilih `database/sia.sql`, lalu jalankan. Atau di Command Prompt, dari folder proyek:
 
@@ -33,7 +33,7 @@ Sudah memasang versi sebelumnya? `php artisan db:seed --class=ModulDemoSeeder` m
 |---|---|
 | Admin/TU | Semua data dan akun |
 | Kepala sekolah | Melihat semua laporan, tanpa mengubah |
-| Guru | Absensi dan nilai kelas yang diajar di tahun ajaran aktif; nilai hanya semester aktif selama rapor belum terbit; melihat dan menerbitkan rapor hanya untuk wali kelas |
+| Guru | Absensi dan nilai kelas yang diajar di tahun ajaran aktif; jurnal mengajar miliknya sendiri; nilai hanya semester aktif selama rapor belum terbit; melihat dan menerbitkan rapor hanya untuk wali kelas |
 | Siswa/orang tua | Rapor yang sudah terbit, absensi, tagihan, dan kuitansi milik sendiri |
 
 Aturan per kelas dan per siswa ada di `app/Providers/AppServiceProvider.php`; aturan per menu di `routes/web.php`.
@@ -67,6 +67,12 @@ yang sudah terisi ke nomor telepon wali; pesan baru terkirim setelah petugas men
 Dengan cara yang sama, di halaman absensi harian siswa yang tersimpan Alpa diberi tombol "Kabari wali via WA" untuk guru dan admin yang mengisi absensi.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
+
+## Jurnal mengajar
+
+Guru mencatat materi yang diajarkan di Akademik > Jurnal Mengajar: satu jurnal untuk satu mata pelajaran di satu kelas per hari, dengan catatan opsional.
+Jadwal mengajar di Beranda guru menandai jam yang jurnalnya sudah terisi dan bertautan langsung ke formulirnya. Admin dan kepala sekolah melihat
+jurnal semua guru, menyaringnya per guru, kelas, dan bulan, lalu mengekspornya ke Excel, tetapi tidak mengubahnya.
 
 ## Hari libur
 

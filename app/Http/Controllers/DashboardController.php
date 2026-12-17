@@ -7,6 +7,7 @@ use App\Models\Absensi;
 use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Jadwal;
+use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
 use App\Models\Pendaftar;
@@ -74,6 +75,7 @@ class DashboardController extends Controller
                 ->withExists(['siswa as sudah_absen' => fn ($q) => $q->whereHas('absensi', fn ($a) => $a->where('tanggal', today()->toDateString()))])->get(),
             'jadwalHariIni' => Jadwal::with('pengajaran.mapel', 'pengajaran.kelas')->where('hari', today()->dayOfWeekIso)
                 ->whereRelation('pengajaran', 'guru_id', $user->guru->id)->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->orderBy('mulai')->get(),
+            'jurnalHariIni' => JurnalMengajar::where('guru_id', $user->guru->id)->where('tanggal', today()->toDateString())->pluck('pengajaran_id'),
             'pengajaran' => Pengajaran::with('kelas', 'mapel')->where('guru_id', $user->guru->id)
                 ->whereRelation('kelas.tahunAjaran', 'aktif', true)->get()->sortBy(['kelas.nama', 'mapel.urutan']),
         ]);

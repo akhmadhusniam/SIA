@@ -70,6 +70,9 @@ Admin mencatat libur nasional, libur semester, dan libur sekolah lain di Akademi
 mengingatkan absensi siswa dan guru yang belum diisi, dan halaman absensi memberi tahu bahwa tanggal itu libur. Absensi tetap bisa diisi jika perlu.
 Hari Minggu tidak perlu dicatat: Beranda memang tidak mengingatkan absensi pada hari Minggu.
 
+Rekap absensi bulanan siswa dan guru menampilkan jumlah hari efektif (Senin-Sabtu di luar hari libur) serta tanggal hari efektif yang belum ada
+absensinya sama sekali, masing-masing bertautan ke halaman pengisiannya.
+
 ## Buku induk
 
 Siswa > Buku induk menampilkan identitas, riwayat kelas dan keputusan kenaikan, nilai akhir dan ketidakhadiran per semester, serta keterangan

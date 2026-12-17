@@ -9,6 +9,7 @@
             <button class="lunak" name="ekspor" value="1">Ekspor Excel</button>
         </form>
         <div class="kartu"><h2>{{ $kelas->nama }}, {{ $awal->translatedFormat('F Y') }}</h2>
+            @include('absensi.hari-efektif', ['rute' => fn ($t) => route('absensi.index', ['kelas_id' => $kelas->id, 'tanggal' => $t])])
             <div class="gulir"><table>
                 <thead><tr><th>No</th><th>Nama</th>
                     @foreach (\App\Models\Absensi::STATUS as $label)

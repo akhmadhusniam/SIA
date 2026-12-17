@@ -63,6 +63,8 @@ class AbsensiGuruController extends Controller
             ]));
         }
 
-        return view('absensi-guru.rekap', compact('guru', 'awal'));
+        $efektif = HariLibur::hariEfektif(...$rentang);
+
+        return view('absensi-guru.rekap', [...compact('guru', 'awal', 'efektif'), 'belumDicatat' => HariLibur::belumDicatat($efektif, $guru->flatMap->absensi->pluck('tanggal')->unique())]);
     }
 }

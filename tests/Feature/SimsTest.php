@@ -479,4 +479,23 @@ class SimsTest extends TestCase
         $this->assertModelMissing($libur);
         $this->get(route('dashboard'))->assertSee('1 kelas belum mengisi absensi');
     }
+
+    public function test_rekap_absensi_menghitung_hari_efektif_dan_hari_yang_belum_dicatat(): void
+    {
+        // Oktober 2026: 27 hari Senin-Sabtu; libur Rabu-Jumat 14-16 Oktober menyisakan 24. Sampai hari ini (15 Oktober) sudah lewat 11.
+        HariLibur::create(['mulai' => '2026-10-14', 'selesai' => '2026-10-16', 'keterangan' => 'Libur daerah']);
+        $this->assertSame(24, HariLibur::hariEfektif('2026-10-01', '2026-10-31')->count());
+        $this->assertSame(['2026-10-13', '2026-10-17'], HariLibur::hariEfektif('2026-10-13', '2026-10-18')->all());
+
+        Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => '2026-10-01', 'status' => 'H', 'dicatat_oleh' => $this->admin->id]);
+        $tautan = fn ($tanggal) => route('absensi.index', ['kelas_id' => $this->kelas->id, 'tanggal' => $tanggal]);
+        $this->actingAs($this->wali->user)->get(route('absensi.rekap', ['kelas_id' => $this->kelas->id, 'bulan' => '2026-10']))->assertOk()
+            ->assertSee('Hari efektif: 24 hari')->assertSee('Belum ada absensi pada 10 hari efektif')
+            ->assertSee($tautan('2026-10-02'))->assertSee($tautan('2026-10-13'))
+            ->assertDontSee($tautan('2026-10-01'))->assertDontSee($tautan('2026-10-14'))->assertDontSee($tautan('2026-10-19'));
+
+        $this->actingAs($this->kepsek)->get(route('absensi-guru.rekap', ['bulan' => '2026-10']))->assertOk()
+            ->assertSee('Hari efektif: 24 hari')->assertSee('Belum ada absensi pada 11 hari efektif');
+        $this->get(route('absensi-guru.rekap', ['bulan' => '2026-09']))->assertSee('Hari efektif: 26 hari')->assertSee('Belum ada absensi pada 26 hari efektif');
+    }
 }

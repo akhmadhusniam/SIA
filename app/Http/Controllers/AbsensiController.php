@@ -68,7 +68,10 @@ class AbsensiController extends Controller
             ]));
         }
 
-        return view('absensi.rekap', compact('daftarKelas', 'kelas', 'awal'));
+        $efektif = HariLibur::hariEfektif($awal->toDateString(), $awal->copy()->endOfMonth()->toDateString());
+        $tercatat = $kelas?->siswa->flatMap->absensi->map(fn (Absensi $a) => $a->tanggal->toDateString())->unique() ?? collect();
+
+        return view('absensi.rekap', [...compact('daftarKelas', 'kelas', 'awal', 'efektif'), 'belumDicatat' => HariLibur::belumDicatat($efektif, $tercatat)]);
     }
 
     /** @return array{Collection, ?Kelas} Daftar kelas yang boleh dilihat dan kelas terpilih. */

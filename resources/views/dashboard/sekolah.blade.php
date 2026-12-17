@@ -4,7 +4,7 @@
         <div class="pesan gagal">Belum ada tahun ajaran aktif. Aktifkan dulu di menu Tahun Ajaran.</div>
     @endunless
 
-    @if ($kelasBelumAbsen->isNotEmpty() || $guruBelumAbsen || $siswaMenunggak || $pendaftarBaru)
+    @if ($kelasBelumAbsen->isNotEmpty() || $guruBelumAbsen || $seringAlpa->isNotEmpty() || $siswaMenunggak || $pendaftarBaru)
         <section class="kartu perhatian"><h2>Perlu perhatian</h2>
             <ul>
                 @if ($kelasBelumAbsen->isNotEmpty())
@@ -16,6 +16,14 @@
                 @endif
                 @if ($guruBelumAbsen)
                     <li><x-ikon nama="peringatan" /><span>{{ $guruBelumAbsen }} guru belum dicatat kehadirannya hari ini. <a href="{{ route('absensi-guru.index') }}">Isi absensi guru</a></span></li>
+                @endif
+                @if ($seringAlpa->isNotEmpty())
+                    <li><x-ikon nama="peringatan" /><span>{{ $seringAlpa->count() }} siswa alpa {{ \App\Models\Absensi::BATAS_ALPA }} kali atau lebih dalam {{ \App\Models\Absensi::RENTANG_ALPA }} hari terakhir:
+                        @foreach ($seringAlpa->take(10) as $s)
+                            <a href="{{ route('siswa.show', $s) }}">{{ $s->nama }}</a> ({{ $s->kelas->first()?->nama }}, {{ $s->alpa }}x){{ $loop->last ? '' : ',' }}
+                        @endforeach
+                        {{ $seringAlpa->count() > 10 ? 'dan '.($seringAlpa->count() - 10).' lainnya' : '' }}
+                    </span></li>
                 @endif
                 @if ($siswaMenunggak)
                     <li><x-ikon nama="peringatan" /><span>{{ $siswaMenunggak }} siswa punya tagihan lewat jatuh tempo, total @rupiah($tunggakan). <a href="{{ route('tagihan.index', ['status' => 'menunggak']) }}">Lihat tunggakan</a></span></li>

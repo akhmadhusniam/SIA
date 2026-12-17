@@ -62,6 +62,19 @@ class Siswa extends Model
         return $this->hasMany(Tagihan::class);
     }
 
+    /**
+     * Siswa aktif di kelas tahun ajaran aktif yang alpa minimal Absensi::BATAS_ALPA kali dalam Absensi::RENTANG_ALPA hari terakhir.
+     * Menambah kolom alpa (jumlah) dan alpa_terakhir (tanggal), dan memuat kelas aktifnya.
+     */
+    public function scopeSeringAlpa(Builder $query): void
+    {
+        $alpa = fn ($a) => $a->where('status', 'A')->where('tanggal', '>', today()->subDays(Absensi::RENTANG_ALPA)->toDateString());
+        $query->where('status', 'aktif')->whereRelation('kelas.tahunAjaran', 'aktif', true)
+            ->with(['kelas' => fn ($k) => $k->whereRelation('tahunAjaran', 'aktif', true)])
+            ->withCount(['absensi as alpa' => $alpa])->withMax(['absensi as alpa_terakhir' => $alpa], 'tanggal')
+            ->having('alpa', '>=', Absensi::BATAS_ALPA)->orderByDesc('alpa')->orderBy('nama');
+    }
+
     public function scopeCari(Builder $query, ?string $q): void
     {
         $query->when($q, fn ($w) => $w->where(fn ($x) => $x->where('nama', 'like', "%{$q}%")->orWhere('nis', 'like', "{$q}%")));

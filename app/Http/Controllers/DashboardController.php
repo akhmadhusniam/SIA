@@ -49,6 +49,7 @@ class DashboardController extends Controller
                 ->whereDoesntHave('siswa.absensi', fn ($q) => $q->where('tanggal', $hari))
                 ->orderBy('nama')->get(['id', 'nama']) : collect(),
             'guruBelumAbsen' => $hariSekolah ? Guru::where('aktif', true)->whereDoesntHave('absensi', fn ($q) => $q->where('tanggal', $hari))->count() : 0,
+            'seringAlpa' => Siswa::seringAlpa()->get(),
             'siswaMenunggak' => Tagihan::belumLunas()->where('jatuh_tempo', '<', $hari)->distinct()->count('siswa_id'),
             'pendaftarBaru' => Pendaftar::where('status', 'baru')->toBase()->selectRaw('tahun_ajaran_id, count(*) as n')
                 ->groupBy('tahun_ajaran_id')->orderByDesc('tahun_ajaran_id')->first(),
@@ -75,6 +76,7 @@ class DashboardController extends Controller
                 ->withExists(['siswa as sudah_absen' => fn ($q) => $q->whereHas('absensi', fn ($a) => $a->where('tanggal', today()->toDateString()))])->get(),
             'jadwalHariIni' => Jadwal::with('pengajaran.mapel', 'pengajaran.kelas')->where('hari', today()->dayOfWeekIso)
                 ->whereRelation('pengajaran', 'guru_id', $user->guru->id)->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->orderBy('mulai')->get(),
+            'seringAlpa' => Siswa::seringAlpa()->whereRelation('kelas', 'wali_guru_id', $user->guru->id)->get(),
             'jurnalHariIni' => JurnalMengajar::where('guru_id', $user->guru->id)->where('tanggal', today()->toDateString())->pluck('pengajaran_id'),
             'pengajaran' => Pengajaran::with('kelas', 'mapel')->where('guru_id', $user->guru->id)
                 ->whereRelation('kelas.tahunAjaran', 'aktif', true)->get()->sortBy(['kelas.nama', 'mapel.urutan']),

@@ -65,6 +65,8 @@ Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
 Di daftar tagihan, admin bisa menekan "Ingatkan via WA" pada tagihan yang belum lunas. WhatsApp (aplikasi atau WhatsApp Web) terbuka dengan pesan pengingat
 yang sudah terisi ke nomor telepon wali; pesan baru terkirim setelah petugas menekan kirim. Tombol tidak muncul jika telepon wali kosong atau bukan nomor HP.
 Dengan cara yang sama, di halaman absensi harian siswa yang tersimpan Alpa diberi tombol "Kabari wali via WA" untuk guru dan admin yang mengisi absensi.
+Siswa yang alpa 3 kali atau lebih dalam 30 hari terakhir ditandai di Beranda: admin dan kepala sekolah melihatnya di "Perlu perhatian", dan wali kelas
+melihat siswa perwaliannya beserta tombol "Hubungi wali via WA". Batasnya diatur di `Absensi::BATAS_ALPA` dan `Absensi::RENTANG_ALPA`.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
 

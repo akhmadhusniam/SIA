@@ -657,21 +657,21 @@ class SimsTest extends TestCase
 
     public function test_cari_siswa_dan_guru_dari_menu_samping(): void
     {
-        $this->siswa->update(['nama' => 'Sari Anak', 'nis' => '77001']);
-        $this->siswaLain->update(['nama' => 'Sari Lulus', 'status' => 'lulus']);
-        $this->wali->update(['nama' => 'Sari Guru', 'nip' => '19800101']);
+        $this->siswa->update(['nama' => 'Qoxi Anak', 'nis' => '77001']);
+        $this->siswaLain->update(['nama' => 'Qoxi Lulus', 'status' => 'lulus']);
+        $this->wali->update(['nama' => 'Qoxi Guru', 'nip' => '88800101']);
 
         $this->actingAs($this->kepsek)->get(route('dashboard'))->assertSee('role="search"', false);
-        $this->get(route('cari', ['q' => 'sari']))->assertOk()->assertSee('2 siswa dan 1 guru')
-            ->assertSeeInOrder(['Sari Anak', '1A', 'Aktif', 'Sari Lulus', 'Lulus', 'Guru', 'Sari Guru'])
-            ->assertSee('value="sari"', false);
+        $this->get(route('cari', ['q' => 'qoxi']))->assertOk()->assertSee('2 siswa dan 1 guru')
+            ->assertSeeInOrder(['Qoxi Anak', '1A', 'Aktif', 'Qoxi Lulus', 'Lulus', 'Guru', 'Qoxi Guru'])
+            ->assertSee('value="qoxi"', false);
         $this->get(route('cari', ['q' => '77001']))->assertRedirect(route('siswa.show', $this->siswa));
-        $this->get(route('cari', ['q' => '1980']))->assertRedirect(route('guru.show', $this->wali));
+        $this->get(route('cari', ['q' => '8880']))->assertRedirect(route('guru.show', $this->wali));
         $this->get(route('cari', ['q' => '<b>tidak ada']))->assertSee('Tidak ada siswa atau guru')->assertSee('&lt;b&gt;tidak ada', false);
         $this->get(route('cari'))->assertSessionHasErrors('q');
 
         $this->actingAs($this->wali->user)->get(route('dashboard'))->assertDontSee('role="search"', false);
-        $this->get(route('cari', ['q' => 'sari']))->assertForbidden();
+        $this->get(route('cari', ['q' => 'qoxi']))->assertForbidden();
     }
 
     public function test_beranda_siswa_meringkas_kehadiran_tagihan_dan_rapor(): void
@@ -693,5 +693,28 @@ class SimsTest extends TestCase
         HariLibur::create(['mulai' => today(), 'selesai' => today(), 'keterangan' => 'Libur sekolah']);
         Absensi::query()->delete();
         $beranda()->assertSeeInOrder(['Kehadiran hari ini', 'Libur']);
+    }
+
+    public function test_beranda_menandai_siswa_yang_sering_alpa(): void
+    {
+        $this->siswa->update(['nama_wali' => 'Bu Sari', 'telepon_wali' => '081234567890']);
+        $dua = Siswa::factory()->create(['nama' => 'Dua Kali']);
+        $lulus = Siswa::factory()->create(['nama' => 'Sudah Lulus', 'status' => 'lulus']);
+        $this->kelas->siswa()->attach([$dua->id, $lulus->id], ['tahun_ajaran_id' => $this->tahun->id]);
+        $alpa = ['2026-09-16', '2026-10-01', '2026-10-14'];
+        foreach ([$this->siswa->id => $alpa, $lulus->id => $alpa, $dua->id => ['2026-09-15', '2026-10-01', '2026-10-14']] as $id => $tanggal) {
+            foreach ($tanggal as $t) { // 15 September sudah di luar 30 hari terakhir
+                Absensi::create(['siswa_id' => $id, 'tanggal' => $t, 'status' => 'A', 'dicatat_oleh' => $this->admin->id]);
+            }
+        }
+        Absensi::create(['siswa_id' => $dua->id, 'tanggal' => '2026-10-02', 'status' => 'S', 'dicatat_oleh' => $this->admin->id]);
+
+        $this->actingAs($this->kepsek)->get(route('dashboard'))
+            ->assertSee('1 siswa alpa 3 kali atau lebih dalam 30 hari terakhir')->assertSee(route('siswa.show', $this->siswa))
+            ->assertSee($this->siswa->nama.'</a> (1A, 3x)', false)->assertDontSee('Dua Kali')->assertDontSee('Sudah Lulus');
+        $this->actingAs($this->wali->user)->get(route('dashboard'))
+            ->assertSeeInOrder(['Siswa perwalian yang sering alpa', $this->siswa->nama, '1A', '3 hari', '14 Okt 2026', 'Hubungi wali via WA'])
+            ->assertSee('https://wa.me/6281234567890?text=', false)->assertSee(rawurlencode('sebanyak 3 hari dalam 30 hari terakhir, terakhir pada Rabu, 14 Oktober 2026'), false);
+        $this->actingAs($this->guruLain->user)->get(route('dashboard'))->assertDontSee('Siswa perwalian yang sering alpa');
     }
 }

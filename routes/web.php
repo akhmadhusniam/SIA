@@ -68,6 +68,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::delete('kelas/{kelas}/siswa/{siswa}', [KelasController::class, 'keluarkanSiswa'])->name('kelas.siswa.destroy');
 
         Route::post('kelas/{kelas}/lulus', [KelasController::class, 'luluskan'])->name('kelas.lulus');
+        Route::get('kelas/{kelas}/kartu', [KelasController::class, 'kartu'])->name('kelas.kartu');
 
         Route::resource('pengumuman', PengumumanController::class)->except('create', 'show');
         Route::resource('hari-libur', HariLiburController::class)->only('index', 'store', 'destroy');

@@ -4,6 +4,7 @@
     <section class="kartu">
         <div class="judul"><h2>Siswa ({{ $kelas->siswa->count() }})</h2>
             @if ($admin)
+                <a class="tombol lunak kecil" href="{{ route('kelas.kartu', $kelas) }}" target="_blank">Cetak kartu pelajar</a>
                 <form method="post" action="{{ route('kelas.akun', $kelas) }}">@csrf <button class="lunak kecil">Buat akun untuk siswa yang belum punya</button></form>
                 @if ($kelas->tingkat === 6)
                     <form method="post" action="{{ route('kelas.lulus', $kelas) }}" data-konfirmasi="Luluskan semua siswa aktif di {{ $kelas->nama }}? Akun login mereka ikut dinonaktifkan. Siswa yang tidak lulus harus dikeluarkan dari kelas dulu.">@csrf <button class="lunak kecil">Luluskan semua siswa</button></form>

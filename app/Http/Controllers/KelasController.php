@@ -52,6 +52,17 @@ class KelasController extends Controller
         return redirect()->route('kelas.show', $kelas)->with('sukses', 'Kelas dibuat. Atur guru mapel dan tambahkan siswa.');
     }
 
+    /** Kartu pelajar siswa aktif di kelas ini, atau satu siswa saja lewat ?siswa_id. */
+    public function kartu(Request $request, Kelas $kelas): View
+    {
+        $f = $request->validate(['siswa_id' => 'nullable|integer']);
+        $siswa = $kelas->siswa()->where('siswa.status', 'aktif')
+            ->when($f['siswa_id'] ?? null, fn ($q, $id) => $q->where('siswa.id', $id))->orderBy('siswa.nama')->get();
+        abort_if($siswa->isEmpty(), 404, 'Tidak ada siswa aktif untuk dibuatkan kartu.');
+
+        return view('kelas.kartu', ['kelas' => $kelas->load('tahunAjaran'), 'siswa' => $siswa]);
+    }
+
     public function show(Request $request, Kelas $kelas): View
     {
         $f = $request->validate(['asal' => 'nullable|integer|exists:kelas,id']);

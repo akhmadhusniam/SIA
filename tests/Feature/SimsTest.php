@@ -103,7 +103,7 @@ class SimsTest extends TestCase
 
         $halaman = [
             'admin' => [
-                route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
+                route('siswa.create'), route('kelas.kartu', $this->kelas), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
                 route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
                 route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa), route('surat.pindah', $this->siswa), route('surat.pindah-masuk', $this->siswa),
                 route('pengumuman.index'), route('pengumuman.edit', $pengumuman), route('hari-libur.index'),
@@ -731,5 +731,22 @@ class SimsTest extends TestCase
             ->assertSee(rawurlencode($pesan), false);
         $this->get(route('tagihan.index'))->assertSee(route('siswa.show', $this->siswa));
         $this->actingAs($this->kepsek)->get(route('siswa.show', $this->siswa))->assertDontSee('Ingatkan semua tagihan via WA');
+    }
+
+    public function test_cetak_kartu_pelajar_satu_kelas_atau_satu_siswa(): void
+    {
+        $this->siswa->update(['nama' => 'Budi Kartu', 'nis' => '26999', 'nisn' => '0123456789', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2019-03-05']);
+        $kedua = Siswa::factory()->create(['nama' => 'Ani Kartu']);
+        $pindah = Siswa::factory()->create(['nama' => 'Sudah Pindah', 'status' => 'pindah']);
+        $this->kelas->siswa()->attach([$kedua->id, $pindah->id], ['tahun_ajaran_id' => $this->tahun->id]);
+
+        $this->actingAs($this->admin)->get(route('kelas.show', $this->kelas))->assertSee(route('kelas.kartu', $this->kelas));
+        $this->get(route('siswa.show', $this->siswa))->assertSee(route('kelas.kartu', [$this->kelas, 'siswa_id' => $this->siswa->id]));
+        $this->get(route('kelas.kartu', $this->kelas))->assertOk()->assertSee('2 kartu')
+            ->assertSeeInOrder(['Kartu Pelajar', config('sekolah.nama'), 'Ani Kartu', 'Kartu Pelajar', 'Budi Kartu', '26999 / 0123456789', 'Bandung, 05 Maret 2019',
+                'Kelas 1A', 'Tahun ajaran '.$this->tahun->nama])
+            ->assertDontSee('Sudah Pindah');
+        $this->get(route('kelas.kartu', [$this->kelas, 'siswa_id' => $this->siswa->id]))->assertSee('1 kartu')->assertSee('Budi Kartu')->assertDontSee('Ani Kartu');
+        $this->get(route('kelas.kartu', [$this->kelas, 'siswa_id' => $pindah->id]))->assertNotFound();
     }
 }

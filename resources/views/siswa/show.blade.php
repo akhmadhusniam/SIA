@@ -80,6 +80,9 @@
                     <a class="tombol lunak" href="{{ route('surat.keterangan', $siswa) }}">Surat keterangan</a>
                     <a class="tombol lunak" href="{{ route('surat.pindah', $siswa) }}">Surat pindah</a>
                     <a class="tombol lunak" href="{{ route('surat.pindah-masuk', $siswa) }}">Surat pindah masuk</a>
+                    @if ($kelas)
+                        <a class="tombol lunak" href="{{ route('kelas.kartu', [$kelas, 'siswa_id' => $siswa->id]) }}" target="_blank">Kartu pelajar</a>
+                    @endif
                 @endif
                 <form method="post" action="{{ route('siswa.akun', $siswa) }}" @if ($siswa->user) data-konfirmasi="Reset password {{ $siswa->nama }}?" @endif>@csrf <button class="lunak">{{ $siswa->user ? 'Reset password akun' : 'Buat akun' }}</button></form>
                 <form method="post" action="{{ route('siswa.destroy', $siswa) }}" data-konfirmasi="Hapus {{ $siswa->nama }}? Untuk siswa yang lulus atau pindah, ubah statusnya saja.">@csrf @method('delete') <button class="merah">Hapus siswa</button></form>

@@ -103,6 +103,12 @@ kepala sekolah hanya melihat.
 Di menu Guru, nama guru membuka profilnya: kelas perwalian dan mata pelajaran yang diajar tahun ini beserta jam per minggu, kehadiran dan
 keterisian jurnal bulan ini, serta tombol WhatsApp ke nomornya. Akun dan hapus guru ada di halaman ini.
 
+## Kartu pelajar
+
+Admin mencetak kartu pelajar dari halaman kelas ("Cetak kartu pelajar", semua siswa aktif di kelas itu) atau dari profil siswa ("Kartu pelajar").
+Ukurannya 85,6 × 54 mm seperti KTP, 10 kartu per lembar A4. Cetak dengan skala 100%, tempel pas foto 2 × 3, lalu gunting mengikuti garis tepi.
+Logo dan nama kepala sekolah diambil dari Pengaturan.
+
 ## Buku induk
 
 Siswa > Buku induk menampilkan identitas, riwayat kelas dan keputusan kenaikan, nilai akhir dan ketidakhadiran per semester, serta keterangan

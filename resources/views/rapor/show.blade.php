@@ -30,6 +30,7 @@
                 <tr><td>NIS / NISN</td><td>: {{ $siswa->nis }} / {{ $siswa->nisn ?? '-' }}</td><td>Semester</td><td>: {{ $semester }} ({{ $semester === 1 ? 'Ganjil' : 'Genap' }})</td></tr>
                 <tr><td>Agama</td><td>: {{ $siswa->agama ?? '-' }}</td><td>Tahun ajaran</td><td>: {{ $tahun->nama }}</td></tr>
                 <tr><td>Nama ayah</td><td>: {{ $siswa->nama_ayah ?? '-' }}</td><td>Nama ibu</td><td>: {{ $siswa->nama_ibu ?? '-' }}</td></tr>
+                <tr><td>Pekerjaan ayah</td><td>: {{ $siswa->pekerjaan_ayah ?? '-' }}</td><td>Pekerjaan ibu</td><td>: {{ $siswa->pekerjaan_ibu ?? '-' }}</td></tr>
             </table>
             <table class="data">
                 <thead><tr><th>No</th><th>Mata pelajaran</th><th>KKM</th><th>Nilai akhir</th><th>Capaian kompetensi</th></tr></thead>

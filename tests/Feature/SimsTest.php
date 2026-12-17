@@ -360,13 +360,14 @@ class SimsTest extends TestCase
         $cetak = fn () => $this->get(route('surat.cetak', Surat::whereNotNull('siswa_id')->sole()));
         $cetak()->assertSee('beasiswa')->assertSee('kelas 1A')->assertSee('siswa aktif');
 
-        $this->siswa->update(['agama' => 'Hindu', 'nama_ayah' => 'Made Ayah', 'nama_ibu' => 'Ketut Ibu', 'nama_wali' => 'Made Ayah']);
+        $this->siswa->update(['agama' => 'Hindu', 'nama_ayah' => 'Made Ayah', 'nama_ibu' => 'Ketut Ibu', 'nama_wali' => 'Made Ayah', 'pekerjaan_ayah' => 'Petani', 'pekerjaan_ibu' => null]);
         $cetak()->assertSee('Agama</td><td>: Hindu', false)->assertSee('Nama ayah</td><td>: Made Ayah', false)
+            ->assertSee('Pekerjaan ayah</td><td>: Petani', false)->assertSee('Pekerjaan ibu</td><td>: -', false)
             ->assertSee('Nama ibu</td><td>: Ketut Ibu', false)->assertDontSee('Nama orang tua/wali');
         $this->siswa->update(['nama_wali' => 'Nenek Wayan']);
         $cetak()->assertSee('Nama orang tua/wali</td><td>: Nenek Wayan', false);
         $this->siswa->update(['agama' => null, 'nama_ayah' => null, 'nama_ibu' => null]);
-        $cetak()->assertSee('Agama</td><td>: -', false)->assertDontSee('Nama ayah')->assertSee('Nama orang tua/wali');
+        $cetak()->assertSee('Agama</td><td>: -', false)->assertDontSee('Nama ayah')->assertDontSee('Pekerjaan ayah')->assertSee('Nama orang tua/wali');
     }
 
     public function test_buku_induk_memuat_riwayat_kelas_nilai_dan_keterangan_keluar(): void

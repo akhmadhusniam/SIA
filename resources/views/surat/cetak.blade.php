@@ -16,7 +16,9 @@
         <tr><td>Alamat</td><td>: {{ $surat->siswa->alamat }}</td></tr>
         @if ($s->nama_ayah || $s->nama_ibu)
             <tr><td>Nama ayah</td><td>: {{ $s->nama_ayah ?? '-' }}</td></tr>
+            <tr><td>Pekerjaan ayah</td><td>: {{ $s->pekerjaan_ayah ?? '-' }}</td></tr>
             <tr><td>Nama ibu</td><td>: {{ $s->nama_ibu ?? '-' }}</td></tr>
+            <tr><td>Pekerjaan ibu</td><td>: {{ $s->pekerjaan_ibu ?? '-' }}</td></tr>
         @endif
         {{-- Wali hanya dicantumkan jika orang lain, atau jika nama ayah dan ibu belum diisi. --}}
         @unless (in_array($s->nama_wali, [$s->nama_ayah, $s->nama_ibu], true))

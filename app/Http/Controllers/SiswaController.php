@@ -7,6 +7,7 @@ use App\Models\Mapel;
 use App\Models\Pendaftar;
 use App\Models\Siswa;
 use App\Models\Surat;
+use App\Models\TahunAjaran;
 use App\Support\Excel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,21 @@ class SiswaController extends Controller
     }
 
     /** Riwayat lengkap satu siswa: identitas, kelas per tahun, nilai, ketidakhadiran, dan keterangan keluar. */
+    /** Ringkasan satu siswa untuk menjawab pertanyaan orang tua: identitas, kelas, absensi semester ini, dan tagihan belum lunas. */
+    public function show(Siswa $siswa): View
+    {
+        $tahun = TahunAjaran::aktif();
+
+        return view('siswa.show', [
+            'siswa' => $siswa->load('user'),
+            'tahun' => $tahun,
+            'kelas' => $tahun ? $siswa->kelasPada($tahun)?->load('wali') : null,
+            'absensi' => $tahun ? $siswa->absensi()->whereBetween('tanggal', $tahun->rentang($tahun->semester_aktif))->toBase()
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status') : collect(),
+            'tagihan' => $siswa->tagihan()->denganTerbayar()->belumLunas()->with('siswa')->orderBy('periode')->get(),
+        ]);
+    }
+
     public function induk(Siswa $siswa): View
     {
         $siswa->load(['nilai', 'absensi' => fn ($q) => $q->where('status', '!=', 'H')]);
@@ -80,7 +96,7 @@ class SiswaController extends Controller
     {
         $siswa->hapusBesertaAkun();
 
-        return back()->with('sukses', 'Siswa dihapus.');
+        return redirect()->route('siswa.index')->with('sukses', 'Siswa dihapus.');
     }
 
     private function validasi(Request $request, ?Siswa $siswa = null): array

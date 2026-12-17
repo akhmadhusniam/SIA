@@ -84,6 +84,12 @@ Hari Minggu tidak perlu dicatat: Beranda memang tidak mengingatkan absensi pada 
 Rekap absensi bulanan siswa dan guru menampilkan jumlah hari efektif (Senin-Sabtu di luar hari libur) serta tanggal hari efektif yang belum ada
 absensinya sama sekali, masing-masing bertautan ke halaman pengisiannya.
 
+## Profil siswa
+
+Di menu Siswa, nama siswa membuka profilnya: identitas, orang tua dan tombol WhatsApp ke wali, kelas di tahun ajaran aktif, absensi semester berjalan,
+dan tagihan yang belum lunas. Surat keterangan, surat pindah, akun, dan hapus siswa ada di halaman ini. Bisa dibuka admin dan kepala sekolah;
+kepala sekolah hanya melihat.
+
 ## Buku induk
 
 Siswa > Buku induk menampilkan identitas, riwayat kelas dan keputusan kenaikan, nilai akhir dan ketidakhadiran per semester, serta keterangan

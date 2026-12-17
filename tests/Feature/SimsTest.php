@@ -105,17 +105,17 @@ class SimsTest extends TestCase
                 route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
                 route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
                 route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa), route('surat.pindah', $this->siswa), route('surat.pindah-masuk', $this->siswa),
-                route('pengumuman.index'), route('pengumuman.edit', $pengumuman),
+                route('pengumuman.index'), route('pengumuman.edit', $pengumuman), route('hari-libur.index'),
             ],
             'admin kepsek' => [
-                route('siswa.index'), route('siswa.induk', $this->siswa), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
+                route('siswa.index'), route('siswa.show', $this->siswa), route('siswa.induk', $this->siswa), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
                 route('tagihan.index', ['status' => 'menunggak', 'kelas_id' => $this->kelas->id, 'q' => 'a']), route('tagihan.show', $tagihan),
                 route('pembayaran.index'), route('surat.index'), route('surat.index', ['arah' => 'keluar']), route('surat.cetak', $surat),
                 route('tagihan.index', ['surat' => 1]),
             ],
             'admin kepsek guru' => [
                 route('absensi.index'), route('absensi.rekap'), route('nilai.index'), route('nilai.edit', [$this->pengajaran, 1]), route('rapor.index'),
-                route('rapor.kelas', [$this->kelas, 1]), route('rapor.leger', [$this->kelas, 1]), route('kokurikuler.index'),
+                route('rapor.kelas', [$this->kelas, 1]), route('rapor.leger', [$this->kelas, 1]), route('kokurikuler.index'), route('jurnal.index'),
             ],
             'admin kepsek guru siswa' => [route('dashboard'), route('password.edit'), route('rapor.show', $rapor)],
             'admin kepsek siswa' => [route('pembayaran.kuitansi', $bayar)],
@@ -604,5 +604,29 @@ class SimsTest extends TestCase
         $this->get(route('jurnal.index', ['bulan' => '2026-10']))->assertSeeInOrder($baris(4, 2, 50), false);
         $this->get(route('jurnal.index', ['bulan' => '2026-11']))->assertDontSee('Keterisian jurnal'); // belum terjadi
         $this->actingAs($this->wali->user)->get(route('jurnal.index', ['bulan' => '2026-10']))->assertDontSee('Keterisian jurnal');
+    }
+
+    public function test_profil_siswa_merangkum_kelas_absensi_dan_tagihan(): void
+    {
+        $this->siswa->update(['nama_wali' => 'Bu Sari', 'telepon_wali' => '081234567890', 'nama_ayah' => 'Pak Andi', 'pekerjaan_ayah' => 'Petani']);
+        foreach (['2026-10-12' => 'S', '2026-10-13' => 'A', '2026-10-14' => 'H', '2026-06-10' => 'A'] as $tanggal => $status) { // Juni: semester lalu
+            Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => $tanggal, 'status' => $status, 'dicatat_oleh' => $this->admin->id]);
+        }
+        $lunas = Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'Buku', 'periode' => '2026-08', 'nominal' => 50000, 'jatuh_tempo' => '2026-08-10']);
+        $this->bayar($lunas, 50000);
+        $this->bayar($this->buatTagihan(100000), 40000);
+        Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 75000, 'jatuh_tempo' => '2026-10-20']);
+
+        $this->actingAs($this->kepsek)->get(route('siswa.index'))->assertSee(route('siswa.show', $this->siswa));
+        $this->get(route('siswa.show', $this->siswa))->assertOk()
+            ->assertSee('Kelas 1A, wali kelas '.$this->wali->nama)->assertSee('Pak Andi')->assertSee('Petani')->assertSee('https://wa.me/6281234567890?text=', false)
+            ->assertSeeInOrder(['Hadir', '1 hari', 'Sakit', '1 hari', 'Izin', '0 hari', 'Alpa', '1 hari'])
+            ->assertSeeInOrder(['SPP 2026-09', 'Rp 60.000', 'Menunggak', 'SPP 2026-10', 'Rp 75.000', 'Belum lunas', 'Total', 'Rp 135.000'])
+            ->assertDontSee('Buku 2026-08')->assertDontSee('Ingatkan via WA')->assertDontSee('Hapus siswa');
+        $this->actingAs($this->admin)->get(route('siswa.show', $this->siswa))->assertSee('Ingatkan via WA')->assertSee('Surat pindah')->assertSee('Hapus siswa');
+
+        $baru = Siswa::factory()->create();
+        $this->delete(route('siswa.destroy', $baru))->assertRedirect(route('siswa.index'));
+        $this->get(route('siswa.show', $this->siswaLain))->assertOk()->assertSee('Tidak terdaftar di kelas')->assertSee('Tidak ada tagihan yang belum lunas');
     }
 }

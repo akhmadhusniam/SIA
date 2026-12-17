@@ -17,26 +17,16 @@
         <tbody>
         @forelse ($siswa as $s)
             <tr>
-                <td>{{ $s->nis }}</td><td>{{ $s->nama }}</td><td>{{ $s->jenis_kelamin }}</td><td>{{ $s->kelas->first()?->nama ?? '-' }}</td>
+                <td>{{ $s->nis }}</td><td><a href="{{ route('siswa.show', $s) }}">{{ $s->nama }}</a></td><td>{{ $s->jenis_kelamin }}</td><td>{{ $s->kelas->first()?->nama ?? '-' }}</td>
                 <td>{{ $s->nama_wali }}<br><small class="redup">{{ $s->telepon_wali }}</small></td>
                 <td>{{ $s->user ? 'Ada' : 'Belum' }}</td>
-                <td>
-                    @if (! $admin)
-                        <a href="{{ route('siswa.induk', $s) }}">Buku induk</a>
-                    @else
-                        <div class="aksi">
-                            <a href="{{ route('siswa.edit', $s) }}">Ubah</a>
-                            <a href="{{ route('siswa.induk', $s) }}">Buku induk</a>
-                            @if ($s->status === 'aktif')
-                                <a href="{{ route('surat.keterangan', $s) }}">Surat keterangan</a>
-                                <a href="{{ route('surat.pindah', $s) }}">Surat pindah</a>
-                                <a href="{{ route('surat.pindah-masuk', $s) }}">Surat pindah masuk</a>
-                            @endif
-                            <form method="post" action="{{ route('siswa.akun', $s) }}" @if ($s->user) data-konfirmasi="Reset password {{ $s->nama }}?" @endif>@csrf <button class="lunak kecil">{{ $s->user ? 'Reset password' : 'Buat akun' }}</button></form>
-                            <form method="post" action="{{ route('siswa.destroy', $s) }}" data-konfirmasi="Hapus {{ $s->nama }}? Untuk siswa yang lulus atau pindah, ubah statusnya saja.">@csrf @method('delete') <button class="merah kecil">Hapus</button></form>
-                        </div>
+                <td><div class="aksi">
+                    <a href="{{ route('siswa.show', $s) }}">Profil</a>
+                    @if ($admin)
+                        <a href="{{ route('siswa.edit', $s) }}">Ubah</a>
                     @endif
-                </td>
+                    <a href="{{ route('siswa.induk', $s) }}">Buku induk</a>
+                </div></td>
             </tr>
         @empty
             <tr><td colspan="7">Tidak ada siswa yang cocok.</td></tr>

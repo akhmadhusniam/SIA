@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TagihanController extends Controller
 {
-    public function index(Request $request): View|BinaryFileResponse
+    public function index(Request $request): View|BinaryFileResponse|RedirectResponse
     {
         $f = $request->validate([
             'q' => 'nullable|string|max:100',
@@ -25,7 +25,8 @@ class TagihanController extends Controller
         $query = Tagihan::query()
             ->when($f['q'] ?? null, fn ($q, $cari) => $q->whereHas('siswa', fn ($s) => $s->cari($cari)))
             ->when($f['kelas_id'] ?? null, fn ($q, $id) => $q->whereHas('siswa.kelas', fn ($k) => $k->where('kelas.id', $id)));
-        match ($f['status'] ?? null) {
+        $surat = $request->boolean('surat');
+        match ($surat ? 'menunggak' : $f['status'] ?? null) {
             'belum' => $query->belumLunas(),
             'menunggak' => $query->belumLunas()->where('jatuh_tempo', '<', today()->toDateString()),
             'lunas' => $query->lunas(),
@@ -35,9 +36,21 @@ class TagihanController extends Controller
         $totalSisa = Tagihan::totalSisa(clone $query);
         $query->denganTerbayar()->orderByDesc('periode')->orderBy('siswa_id');
 
-        if ($request->boolean('ekspor')) {
+        if ($surat || $request->boolean('ekspor')) {
             $tagihan = $query->with(['siswa.kelas' => fn ($q) => $q->whereRelation('tahunAjaran', 'aktif', true)])->get();
+        }
 
+        if ($surat) {
+            if ($tagihan->isEmpty()) {
+                return redirect()->route('tagihan.index', $request->except('surat'))->with('gagal', 'Tidak ada tunggakan yang cocok dengan saringan ini.');
+            }
+
+            // Diurutkan per kelas supaya mudah dibagikan lewat wali kelas.
+            return view('tagihan.surat', ['tagihan' => $tagihan
+                ->sortBy(fn (Tagihan $t) => [$t->siswa->kelas->first()?->nama, $t->siswa->nama, $t->periode])->groupBy('siswa_id')]);
+        }
+
+        if ($request->boolean('ekspor')) {
             return Excel::unduh('tagihan', ['NIS', 'Nama', 'Kelas', 'Jenis', 'Periode', 'Jatuh Tempo', 'Nominal', 'Terbayar', 'Sisa'], $tagihan->map(fn (Tagihan $t) => [
                 $t->siswa->nis, $t->siswa->nama, $t->siswa->kelas->first()?->nama, $t->jenis, $t->periode, $t->jatuh_tempo, $t->nominal, $t->terbayar, $t->sisa,
             ]));

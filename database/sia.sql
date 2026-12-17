@@ -324,7 +324,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -509,6 +509,22 @@ CREATE TABLE `pengeluaran` (
   CONSTRAINT `pengeluaran_dibatalkan_oleh_foreign` FOREIGN KEY (`dibatalkan_oleh`) REFERENCES `users` (`id`),
   CONSTRAINT `pengeluaran_dicatat_oleh_foreign` FOREIGN KEY (`dicatat_oleh`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `pengumuman`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `pengumuman` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `judul` varchar(150) NOT NULL,
+  `isi` text NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -792,7 +808,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',5),(12,'2026_12_17_000005_add_pindah_antar_rekening',6);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',2),(9,'2026_12_17_000002_create_modul_lanjutan_tables',3),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',4),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',5),(12,'2026_12_17_000005_add_pindah_antar_rekening',6),(13,'2026_12_18_000001_create_pengumuman_table',7);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --
@@ -857,6 +873,14 @@ INSERT INTO `pengaturan` VALUES ('ppdb','2');
 /*!40000 ALTER TABLE `pengeluaran` DISABLE KEYS */;
 INSERT INTO `pengeluaran` VALUES (1,'2026-10-15','Buku dan alat belajar','BOS','transfer','Buku paket kelas 1 dan 4','Toko buku',5200000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(2,'2026-11-14','Pemeliharaan','SPP/Komite','transfer','Perbaikan atap ruang kelas','Tukang bangunan',2750000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(3,'2026-10-02','Honor','BOS','transfer','Honor guru honorer','Guru honorer',4500000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(4,'2026-10-03','Listrik, air, internet','BOS','transfer','Tagihan listrik dan internet',NULL,650000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(5,'2026-10-05','ATK','BOS','tunai','Kertas, tinta, dan spidol','Toko ATK',350000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(6,'2026-10-08','Kegiatan siswa','SPP/Komite','tunai','Konsumsi latihan pramuka',NULL,400000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(7,'2026-11-02','Honor','BOS','transfer','Honor guru honorer','Guru honorer',4500000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(8,'2026-11-03','Listrik, air, internet','BOS','transfer','Tagihan listrik dan internet',NULL,650000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(9,'2026-11-05','ATK','BOS','tunai','Kertas, tinta, dan spidol','Toko ATK',350000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(10,'2026-11-08','Kegiatan siswa','SPP/Komite','tunai','Konsumsi latihan pramuka',NULL,400000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(11,'2026-12-02','Honor','BOS','transfer','Honor guru honorer','Guru honorer',4500000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(12,'2026-12-03','Listrik, air, internet','BOS','transfer','Tagihan listrik dan internet',NULL,650000,1,NULL,NULL,NULL,'2026-12-17 04:24:53','2026-12-17 04:24:53'),(13,'2026-12-05','ATK','BOS','tunai','Kertas, tinta, dan spidol','Toko ATK',350000,1,NULL,NULL,NULL,'2026-12-17 04:24:54','2026-12-17 04:24:54'),(14,'2026-12-08','Kegiatan siswa','SPP/Komite','tunai','Konsumsi latihan pramuka',NULL,400000,1,NULL,NULL,NULL,'2026-12-17 04:24:54','2026-12-17 04:24:54'),(15,'2026-11-05','ATK','BOS','tunai','Kertas, tinta, dan spidol','Toko ATK',350000,1,'2026-12-17 04:24:54',1,'Tercatat dua kali','2026-12-17 04:24:54','2026-12-17 04:24:54');
 /*!40000 ALTER TABLE `pengeluaran` ENABLE KEYS */;
+
+--
+-- Dumping data for table `pengumuman`
+--
+-- ORDER BY:  `id`
+
+/*!40000 ALTER TABLE `pengumuman` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pengumuman` ENABLE KEYS */;
 
 --
 -- Dumping data for table `pindah_kas`

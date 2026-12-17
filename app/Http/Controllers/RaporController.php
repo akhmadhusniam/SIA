@@ -8,6 +8,7 @@ use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,20 +34,38 @@ class RaporController extends Controller
     {
         Gate::authorize('lihat-rapor', [$siswa, $tahunAjaran, $semester]);
         $kelas = $siswa->kelasPada($tahunAjaran) ?? abort(404);
-        $kelas->load('wali');
-        $kunci = ['tahun_ajaran_id' => $tahunAjaran->id, 'semester' => $semester];
-        $nilai = $siswa->nilai()->where($kunci)->get()->keyBy('mapel_id');
+
+        return $this->cetak($kelas, $semester, new Collection([$siswa]), $siswa);
+    }
+
+    /** Rapor semua siswa di satu kelas, satu siswa per halaman cetak. */
+    public function kelas(Kelas $kelas, int $semester): View
+    {
+        Gate::authorize('lihat-rapor-kelas', $kelas);
+        abort_if($kelas->siswa->isEmpty(), 404);
+
+        return $this->cetak($kelas, $semester, $kelas->siswa);
+    }
+
+    private function cetak(Kelas $kelas, int $semester, Collection $daftar, ?Siswa $siswa = null): View
+    {
+        $kelas->load('wali', 'tahunAjaran');
+        $tahun = $kelas->tahunAjaran;
+        $kunci = ['tahun_ajaran_id' => $tahun->id, 'semester' => $semester];
+        $daftar->load([
+            'nilai' => fn ($q) => $q->where($kunci),
+            'absensi' => fn ($q) => $q->whereBetween('tanggal', $tahun->rentang($semester))->where('status', '!=', 'H'),
+        ]);
 
         return view('rapor.show', [
             'siswa' => $siswa,
-            'tahun' => $tahunAjaran,
+            'daftar' => $daftar,
+            'tahun' => $tahun,
             'semester' => $semester,
             'kelas' => $kelas,
-            'nilai' => $nilai,
-            'mapel' => Mapel::whereIn('id', $kelas->pengajaran()->pluck('mapel_id')->merge($nilai->keys()))->orderBy('urutan')->get(),
-            'absensi' => $siswa->absensi()->whereBetween('tanggal', $tahunAjaran->rentang($semester))->toBase()
-                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
-            'catatan' => CatatanRapor::where('siswa_id', $siswa->id)->where($kunci)->value('catatan'),
+            'mapel' => Mapel::orderBy('urutan')->get(),
+            'mapelKelas' => $kelas->pengajaran()->pluck('mapel_id'),
+            'catatan' => CatatanRapor::whereIn('siswa_id', $daftar->modelKeys())->where($kunci)->pluck('catatan', 'siswa_id'),
         ]);
     }
 

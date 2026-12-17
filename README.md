@@ -1,6 +1,6 @@
 # SIMS: Sistem Informasi Administrasi Sekolah (SD)
 
-Laravel 12, Blade, MariaDB. Modul: data master, jadwal, absensi siswa dan guru, nilai dan rapor, SPP, pengeluaran, buku kas, PPDB, surat, inventaris.
+Laravel 12, Blade, MariaDB. Modul: data master, jadwal, absensi siswa dan guru, nilai dan rapor, SPP dan surat tunggakan, pengeluaran, buku kas, PPDB, surat, inventaris, pengumuman.
 
 ## Menjalankan (XAMPP)
 
@@ -57,6 +57,13 @@ karena siswa baru langsung dihitung sebagai siswa aktif.
 
 Akta dan kartu keluarga disimpan di `storage/app/private/ppdb` dan ikut terhapus saat pendaftarnya dihapus.
 
+## Tunggakan dan pengumuman
+
+Tagihan > Cetak surat tunggakan membuat satu surat per siswa untuk tagihan yang lewat jatuh tempo, mengikuti saringan kelas dan nama.
+Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
+
+Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
+
 ## Buku kas
 
 Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening Komite) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai
@@ -73,7 +80,7 @@ Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di R
 
 ## Akhir semester dan akhir tahun
 
-1. Wali kelas memeriksa kelengkapan nilai di menu Rapor, lalu menerbitkan rapor.
+1. Wali kelas memeriksa kelengkapan nilai di menu Rapor, lalu menerbitkan rapor. "Cetak sekelas" mencetak rapor semua siswa, satu siswa per halaman.
 2. Ganti semester aktif di menu Tahun Ajaran.
 3. Akhir tahun: luluskan kelas 6 dari halaman kelasnya, aktifkan tahun ajaran baru, buat kelasnya, lalu tambahkan siswa dengan memilih kelas asal.
 

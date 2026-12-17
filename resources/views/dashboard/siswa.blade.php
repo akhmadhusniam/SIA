@@ -1,5 +1,6 @@
 <x-layout :title="$siswa->nama">
     <p>NIS {{ $siswa->nis }}</p>
+    @include('pengumuman.beranda')
     <section class="kartu"><h2>Rapor</h2>
         <div class="gulir"><table>
             <thead><tr><th>Tahun ajaran</th><th>Kelas</th><th>Wali kelas</th><th>Rapor</th></tr></thead>

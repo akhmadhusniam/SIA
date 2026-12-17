@@ -4,6 +4,7 @@
     @else
         <div class="pesan gagal">Belum ada tahun ajaran aktif. Aktifkan dulu di menu Tahun Ajaran.</div>
     @endif
+    @include('pengumuman.beranda')
     <section class="kartu"><h2>Data sekolah</h2>
         <dl class="ringkas">
             <div><dt>Siswa aktif</dt><dd>{{ $jumlahSiswa }}</dd></div>

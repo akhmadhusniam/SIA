@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
             || ($u->guru && $p->guru_id === $u->guru->id && $p->kelas->tahunAjaran->aktif && $p->kelas->tahunAjaran->semester_aktif === $semester && ! $p->kelas->raporTerbit($semester)));
         Gate::define('lihat-rapor', fn (User $u, Siswa $s, TahunAjaran $t, int $semester) => $u->lihatSemua() || $wali($u, $s, $t)
             || ($s->user_id === $u->id && $s->kelasPada($t)?->raporTerbit($semester)));
+        Gate::define('lihat-rapor-kelas', fn (User $u, Kelas $k) => $u->lihatSemua() || ($u->guru && $k->wali_guru_id === $u->guru->id));
         Gate::define('terbitkan-rapor', fn (User $u, Kelas $k, int $semester) => $admin($u)
             || ($u->guru && $k->wali_guru_id === $u->guru->id && $k->tahunAjaran->aktif && $k->tahunAjaran->semester_aktif === $semester));
         Gate::define('isi-catatan', fn (User $u, Siswa $s, TahunAjaran $t, int $semester) => $admin($u)

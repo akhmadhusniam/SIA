@@ -68,6 +68,9 @@ form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
 .minggu ul { list-style: none; margin: 0; padding: 0; }
 .minggu li + li { border-top: 1px solid var(--garis); margin-top: .6rem; padding-top: .6rem; }
 .masuk form { display: grid; gap: 1rem; }
+.pengumuman h3 { font-size: 1rem; margin: 0; }
+.pengumuman p { margin: .25rem 0 0; white-space: pre-line; }
+.pengumuman + .pengumuman { border-top: 1px solid var(--garis); margin-top: .75rem; padding-top: .75rem; }
 
 @media (max-width: 800px) {
     .kerangka { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -103,5 +106,6 @@ form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
     .gulir th, .gulir td, .gulir .lencana { padding: .3rem; font-size: inherit; }
     .kartu { padding: .75rem; }
     .isi { padding: 0; max-width: none; }
+    .lembar + .lembar { break-before: page; }
     .lembar { margin: 0; padding: 0; border: 0; max-width: none; }
 }

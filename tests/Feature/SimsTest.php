@@ -10,6 +10,7 @@ use App\Models\Mapel;
 use App\Models\Nilai;
 use App\Models\Pembayaran;
 use App\Models\Pengajaran;
+use App\Models\Pengumuman;
 use App\Models\Siswa;
 use App\Models\Surat;
 use App\Models\Tagihan;
@@ -93,20 +94,24 @@ class SimsTest extends TestCase
         $surat = Surat::first();
         $this->kelas->update(['rapor_terbit_1' => now()]); // siswa hanya melihat rapor yang sudah terbit
         $rapor = [$this->siswa, $this->tahun, 1];
+        $pengumuman = Pengumuman::create(['judul' => 'Libur', 'isi' => 'Sekolah libur.']);
 
         $halaman = [
             'admin' => [
                 route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
                 route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
                 route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa),
+                route('pengumuman.index'), route('pengumuman.edit', $pengumuman),
             ],
             'admin kepsek' => [
                 route('siswa.index'), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
                 route('tagihan.index', ['status' => 'menunggak', 'kelas_id' => $this->kelas->id, 'q' => 'a']), route('tagihan.show', $tagihan),
                 route('pembayaran.index'), route('surat.index'), route('surat.index', ['arah' => 'keluar']), route('surat.cetak', $surat),
+                route('tagihan.index', ['surat' => 1]),
             ],
             'admin kepsek guru' => [
                 route('absensi.index'), route('absensi.rekap'), route('nilai.index'), route('nilai.edit', [$this->pengajaran, 1]), route('rapor.index'),
+                route('rapor.kelas', [$this->kelas, 1]),
             ],
             'admin kepsek guru siswa' => [route('dashboard'), route('password.edit'), route('rapor.show', $rapor)],
             'admin kepsek siswa' => [route('pembayaran.kuitansi', $bayar)],

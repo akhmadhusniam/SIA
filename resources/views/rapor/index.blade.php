@@ -12,11 +12,14 @@
                     @php($terbit = $kelas->raporTerbit($sem))
                     <tr><td>Semester {{ $sem }}</td>
                         <td><span class="lencana {{ $terbit ? 'ok' : '' }}">{{ $terbit ? 'Terbit '.$kelas->{"rapor_terbit_$sem"}->translatedFormat('d M Y') : 'Belum terbit' }}</span></td>
-                        <td>
+                        <td><div class="aksi">
+                            @if ($kelas->siswa->isNotEmpty())
+                                <a href="{{ route('rapor.kelas', [$kelas, $sem]) }}">Cetak sekelas</a>
+                            @endif
                             @can('terbitkan-rapor', [$kelas, $sem])
                                 <form method="post" action="{{ route('rapor.terbit', [$kelas, $sem]) }}" data-konfirmasi="{{ $terbit ? "Tarik kembali rapor semester $sem? Orang tua tidak bisa lagi melihatnya." : "Terbitkan rapor semester $sem untuk kelas {$kelas->nama}? Pastikan nilai sudah lengkap." }}">@csrf @method('put') <input type="hidden" name="terbit" value="{{ $terbit ? 0 : 1 }}"><button class="kecil {{ $terbit ? 'merah' : '' }}">{{ $terbit ? 'Tarik kembali' : 'Terbitkan' }}</button></form>
                             @endcan
-                        </td></tr>
+                        </div></td></tr>
                 @endforeach
                 </tbody>
             </table></div>

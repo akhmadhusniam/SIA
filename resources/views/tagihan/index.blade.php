@@ -5,6 +5,7 @@
         <x-select name="status" label="Status" :options="['belum' => 'Belum lunas', 'menunggak' => 'Lewat jatuh tempo', 'lunas' => 'Lunas']" :value="request('status')" kosong="Semua" />
         <button class="lunak">Tampilkan</button>
         <button class="lunak" name="ekspor" value="1">Ekspor Excel</button>
+        <button class="lunak" name="surat" value="1">Cetak surat tunggakan</button>
     </form>
     <div class="kartu"><h2>Total sisa tagihan: @rupiah($totalSisa)</h2>
         <div class="gulir"><table>

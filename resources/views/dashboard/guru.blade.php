@@ -1,5 +1,6 @@
 <x-layout title="Beranda">
     <p>{{ $tahun ? "Tahun ajaran {$tahun->nama}, semester {$tahun->semester_aktif}" : 'Belum ada tahun ajaran aktif.' }}</p>
+    @include('pengumuman.beranda')
     <section class="kartu"><h2>Kelas saya</h2>
         <div class="gulir"><table>
             <thead><tr><th>Kelas</th><th>Siswa</th><th>Peran</th><th></th></tr></thead>

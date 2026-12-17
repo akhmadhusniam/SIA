@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\Pembayaran;
 use App\Models\Pengajaran;
 use App\Models\Pengeluaran;
+use App\Models\Pengumuman;
 use App\Models\Siswa;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
@@ -24,11 +25,11 @@ class DashboardController extends Controller
         $user = $request->user();
         $tahun = TahunAjaran::aktif();
 
-        return match ($user->role) {
+        return (match ($user->role) {
             Role::Admin, Role::Kepsek => $this->sekolah($tahun),
             Role::Guru => $this->guru($user, $tahun),
             Role::Siswa => $this->siswa($user->siswa, $tahun),
-        };
+        })->with('pengumuman', Pengumuman::latest()->latest('id')->limit(Pengumuman::DI_BERANDA)->get());
     }
 
     private function sekolah(?TahunAjaran $tahun): View

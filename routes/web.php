@@ -16,6 +16,7 @@ use App\Http\Controllers\NilaiController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PindahKasController;
 use App\Http\Controllers\PpdbController;
 use App\Http\Controllers\RaporController;
@@ -63,6 +64,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::delete('kelas/{kelas}/siswa/{siswa}', [KelasController::class, 'keluarkanSiswa'])->name('kelas.siswa.destroy');
 
         Route::post('kelas/{kelas}/lulus', [KelasController::class, 'luluskan'])->name('kelas.lulus');
+
+        Route::resource('pengumuman', PengumumanController::class)->except('create', 'show');
 
         Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
         Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
@@ -127,6 +130,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('nilai/{pengajaran}/{semester}', [NilaiController::class, 'edit'])->name('nilai.edit');
         Route::put('nilai/{pengajaran}/{semester}', [NilaiController::class, 'update'])->name('nilai.update');
         Route::get('rapor', [RaporController::class, 'index'])->name('rapor.index');
+        Route::get('rapor/kelas/{kelas}/{semester}', [RaporController::class, 'kelas'])->name('rapor.kelas');
         Route::put('rapor/kelas/{kelas}/{semester}/terbit', [RaporController::class, 'terbit'])->name('rapor.terbit');
         Route::put('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'catatan'])->name('rapor.catatan');
     });

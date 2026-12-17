@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Absensi;
+use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Mapel;
+use App\Models\Nilai;
 use App\Models\Pembayaran;
 use App\Models\Pengajaran;
+use App\Models\Pengumuman;
 use App\Models\Siswa;
 use App\Models\Surat;
 use App\Models\Tagihan;
@@ -197,5 +201,81 @@ class AdministrasiTest extends TestCase
 
         config(['sekolah.mysqldump' => 'tidak-ada']);
         $this->post(route('pengaturan.cadangan'))->assertSessionHas('gagal');
+    }
+
+    public function test_rapor_sekelas_satu_halaman_per_siswa_dan_hanya_untuk_wali(): void
+    {
+        $lain = Siswa::factory()->create(['nama' => 'Budi']);
+        $this->kelas->siswa()->attach($lain, ['tahun_ajaran_id' => $this->tahun->id]);
+        $kunci = ['tahun_ajaran_id' => $this->tahun->id, 'semester' => 1];
+        CatatanRapor::create([...$kunci, 'siswa_id' => $lain->id, 'catatan' => 'Rajin membaca']);
+        Nilai::create([...$kunci, 'siswa_id' => $lain->id, 'mapel_id' => $this->pengajaran->mapel_id, 'harian' => 80, 'sts' => 80, 'sas' => 80]);
+        Absensi::create(['siswa_id' => $lain->id, 'tanggal' => '2026-09-01', 'status' => 'S', 'dicatat_oleh' => $this->admin->id]);
+        Absensi::create(['siswa_id' => $lain->id, 'tanggal' => '2027-02-01', 'status' => 'S', 'dicatat_oleh' => $this->admin->id]); // semester 2
+
+        $isi = $this->actingAs($this->wali->user)->get(route('rapor.kelas', [$this->kelas, 1]))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($isi, 'LAPORAN HASIL BELAJAR'));
+        $this->assertStringContainsString('=1+1', $isi);
+        // Rapor Budi berisi nilai, catatan, dan absensinya sendiri; rapor siswa lain tidak.
+        [, $raporSiswa, $raporBudi] = explode('LAPORAN HASIL BELAJAR', $isi);
+        $this->assertStringContainsString('Rajin membaca', $raporBudi);
+        $this->assertStringNotContainsString('Rajin membaca', $raporSiswa);
+        $this->assertMatchesRegularExpression('/Sakit<\/td><td class="angka">1 hari/', $raporBudi);
+        $this->assertMatchesRegularExpression('/Sakit<\/td><td class="angka">0 hari/', $raporSiswa);
+        $this->assertStringContainsString('>80<', $raporBudi);
+
+        $guruLain = Guru::factory()->for(User::factory()->state(['role' => Role::Guru]))->create();
+        $this->kelas->pengajaran()->create(['mapel_id' => Mapel::create(['kode' => 'IPA', 'nama' => 'IPA', 'kkm' => 70, 'urutan' => 2])->id, 'guru_id' => $guruLain->id]);
+        $this->actingAs($guruLain->user)->get(route('rapor.kelas', [$this->kelas, 1]))->assertForbidden();
+        $kosong = Kelas::create(['tahun_ajaran_id' => $this->tahun->id, 'nama' => '6B', 'tingkat' => 6, 'wali_guru_id' => $this->wali->id]);
+        $this->actingAs($this->admin)->get(route('rapor.kelas', [$kosong, 1]))->assertNotFound();
+    }
+
+    public function test_surat_tunggakan_hanya_memuat_tagihan_lewat_jatuh_tempo(): void
+    {
+        $tagihan = fn (Siswa $s, string $periode, string $tempo) => Tagihan::create(['siswa_id' => $s->id, 'jenis' => 'SPP', 'periode' => $periode, 'nominal' => 100000, 'jatuh_tempo' => $tempo]);
+        $lunas = Siswa::factory()->create(['nama' => 'Siswa Lunas']);
+        $this->kelas->siswa()->attach($lunas, ['tahun_ajaran_id' => $this->tahun->id]);
+        $sebagian = $tagihan($this->siswa, '2026-08', '2026-08-10');
+        $tagihan($this->siswa, '2026-09', '2026-09-10');
+        $tagihan($this->siswa, '2026-10', '2026-10-20'); // belum jatuh tempo
+        $dilunasi = $tagihan($lunas, '2026-09', '2026-09-10');
+        foreach ([[$sebagian, 30000], [$dilunasi, 100000]] as [$t, $jumlah]) {
+            $this->actingAs($this->admin)->post(route('pembayaran.store', $t), ['tanggal' => '2026-10-01', 'jumlah' => $jumlah, 'metode' => 'tunai'])->assertSessionHasNoErrors();
+        }
+
+        $isi = $this->actingAs($this->kepsek)->get(route('tagihan.index', ['surat' => 1, 'status' => 'lunas']))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($isi, 'PEMBERITAHUAN TUNGGAKAN'));
+        $this->assertStringContainsString('SPP 2026-08', $isi);
+        $this->assertStringNotContainsString('SPP 2026-10', $isi);
+        $this->assertStringNotContainsString('Siswa Lunas', $isi);
+        $this->assertStringContainsString('Rp 170.000', $isi);
+
+        $this->get(route('tagihan.index', ['surat' => 1, 'q' => 'Siswa Lunas']))
+            ->assertRedirect(route('tagihan.index', ['q' => 'Siswa Lunas']))->assertSessionHas('gagal');
+    }
+
+    public function test_pengumuman_terbaru_tampil_di_beranda_semua_peran(): void
+    {
+        $this->actingAs($this->wali->user)->post(route('pengumuman.store'), ['judul' => 'Coba', 'isi' => 'x'])->assertForbidden();
+        $this->actingAs($this->admin)->post(route('pengumuman.store'), ['judul' => 'Libur semester', 'isi' => "Libur mulai 20 Desember.\n<b>Masuk</b> 5 Januari."])
+            ->assertSessionHasNoErrors();
+        $this->post(route('pengumuman.store'), ['judul' => '', 'isi' => ''])->assertSessionHasErrors(['judul', 'isi']);
+
+        foreach ([$this->admin, $this->kepsek, $this->wali->user, $this->siswa->user] as $user) {
+            $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Libur semester')->assertSee('&lt;b&gt;Masuk', false);
+        }
+
+        $pertama = Pengumuman::first();
+        foreach (range(1, Pengumuman::DI_BERANDA) as $i) {
+            $this->travel(1)->minutes();
+            Pengumuman::create(['judul' => "Info $i", 'isi' => 'isi']);
+        }
+        $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Info '.Pengumuman::DI_BERANDA)->assertDontSee('Libur semester');
+
+        $this->actingAs($this->admin)->put(route('pengumuman.update', $pertama), ['judul' => 'Libur diubah', 'isi' => 'isi'])->assertSessionHasNoErrors();
+        $this->assertSame('Libur diubah', $pertama->fresh()->judul);
+        $this->delete(route('pengumuman.destroy', $pertama));
+        $this->assertModelMissing($pertama);
     }
 }

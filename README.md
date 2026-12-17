@@ -90,6 +90,9 @@ Di menu Siswa, nama siswa membuka profilnya: identitas, orang tua dan tombol Wha
 dan tagihan yang belum lunas. Surat keterangan, surat pindah, akun, dan hapus siswa ada di halaman ini. Bisa dibuka admin dan kepala sekolah;
 kepala sekolah hanya melihat.
 
+Di menu Guru, nama guru membuka profilnya: kelas perwalian dan mata pelajaran yang diajar tahun ini beserta jam per minggu, kehadiran dan
+keterisian jurnal bulan ini, serta tombol WhatsApp ke nomornya. Akun dan hapus guru ada di halaman ini.
+
 ## Buku induk
 
 Siswa > Buku induk menampilkan identitas, riwayat kelas dan keputusan kenaikan, nilai akhir dan ketidakhadiran per semester, serta keterangan

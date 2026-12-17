@@ -21,6 +21,7 @@ use App\Models\Tagihan;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -108,7 +109,7 @@ class SimsTest extends TestCase
                 route('pengumuman.index'), route('pengumuman.edit', $pengumuman), route('hari-libur.index'),
             ],
             'admin kepsek' => [
-                route('siswa.index'), route('siswa.show', $this->siswa), route('siswa.induk', $this->siswa), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
+                route('siswa.index'), route('siswa.show', $this->siswa), route('siswa.induk', $this->siswa), route('guru.index'), route('guru.show', $this->wali), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
                 route('tagihan.index', ['status' => 'menunggak', 'kelas_id' => $this->kelas->id, 'q' => 'a']), route('tagihan.show', $tagihan),
                 route('pembayaran.index'), route('surat.index'), route('surat.index', ['arah' => 'keluar']), route('surat.cetak', $surat),
                 route('tagihan.index', ['surat' => 1]),
@@ -628,5 +629,29 @@ class SimsTest extends TestCase
         $baru = Siswa::factory()->create();
         $this->delete(route('siswa.destroy', $baru))->assertRedirect(route('siswa.index'));
         $this->get(route('siswa.show', $this->siswaLain))->assertOk()->assertSee('Tidak terdaftar di kelas')->assertSee('Tidak ada tagihan yang belum lunas');
+    }
+
+    public function test_profil_guru_merangkum_mengajar_kehadiran_dan_jurnal(): void
+    {
+        $this->wali->update(['telepon' => '0813-1111-2222']);
+        foreach ([[1, '07:30'], [4, '07:30'], [4, '10:10']] as [$hari, $mulai]) {
+            Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => $hari, 'mulai' => $mulai, 'selesai' => Carbon::parse($mulai)->addMinutes(70)->format('H:i')]);
+        }
+        foreach (['2026-10-01' => 'H', '2026-10-02' => 'S', '2026-09-30' => 'A'] as $tanggal => $status) { // September: bulan lalu
+            $this->wali->absensi()->create(['tanggal' => $tanggal, 'status' => $status, 'dicatat_oleh' => $this->admin->id]);
+        }
+        JurnalMengajar::create(['pengajaran_id' => $this->pengajaran->id, 'guru_id' => $this->wali->id, 'tanggal' => '2026-10-01', 'materi' => 'Bilangan']);
+
+        $this->actingAs($this->kepsek)->get(route('guru.index'))->assertSee(route('guru.show', $this->wali));
+        // Sampai 15 Oktober: Senin 5, 12 dan Kamis 1, 8, 15 = 5 pertemuan, satu berjurnal.
+        $this->get(route('guru.show', $this->wali))->assertOk()
+            ->assertSee('Wali kelas 1A')->assertSee('https://wa.me/6281311112222?text=', false)
+            ->assertSeeInOrder(['1A', 'Matematika', '3', 'Total', '3'])
+            ->assertSeeInOrder(['Hadir', '1 hari', 'Sakit', '1 hari', 'Izin', '0 hari', 'Alpa', '0 hari'])
+            ->assertSeeInOrder(['Pertemuan sampai hari ini', '5', 'Berjurnal', '1', '20%'])->assertDontSee('Hapus guru');
+        $this->get(route('guru.show', $this->guruLain))->assertSee('Belum mengajar mata pelajaran')->assertSee('Belum ada pertemuan terjadwal');
+
+        $this->actingAs($this->admin)->get(route('guru.show', $this->wali))->assertSee('Hapus guru')->assertSee('Reset password akun');
+        $this->delete(route('guru.destroy', Guru::factory()->create()))->assertRedirect(route('guru.index'));
     }
 }

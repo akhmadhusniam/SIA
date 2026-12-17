@@ -116,6 +116,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('siswa/{siswa}/induk', [SiswaController::class, 'induk'])->name('siswa.induk');
         Route::get('siswa/{siswa}', [SiswaController::class, 'show'])->name('siswa.show');
         Route::get('guru', [GuruController::class, 'index'])->name('guru.index');
+        Route::get('guru/{guru}', [GuruController::class, 'show'])->name('guru.show');
         Route::resource('kelas', KelasController::class)->only('index', 'show');
         Route::resource('tagihan', TagihanController::class)->only('index', 'show');
         Route::get('absensi-guru', [AbsensiGuruController::class, 'index'])->name('absensi-guru.index');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Models\Concerns\PunyaAkun;
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -74,22 +75,12 @@ class Siswa extends Model
     /** Telepon wali dalam format wa.me (628...), atau null jika bukan nomor HP Indonesia. */
     public function nomorWhatsapp(): ?string
     {
-        $n = preg_replace('/\D/', '', (string) $this->telepon_wali);
-        $n = match (true) {
-            str_starts_with($n, '62') => $n,
-            str_starts_with($n, '0') => '62'.substr($n, 1),
-            str_starts_with($n, '8') => '62'.$n,
-            default => '',
-        };
-
-        return preg_match('/^628\d{7,11}$/', $n) ? $n : null;
+        return WhatsApp::nomor($this->telepon_wali);
     }
 
     /** Tautan wa.me ke wali berisi pesan yang sudah terisi; null jika nomor wali tidak bisa dipakai. */
     public function tautanWhatsapp(string $pesan): ?string
     {
-        $nomor = $this->nomorWhatsapp();
-
-        return $nomor ? "https://wa.me/{$nomor}?text=".rawurlencode($pesan."\n\nTerima kasih.\n".config('sekolah.nama')) : null;
+        return WhatsApp::tautan($this->telepon_wali, $pesan);
     }
 }

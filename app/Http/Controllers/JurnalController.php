@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Guru;
-use App\Models\HariLibur;
-use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\Pengajaran;
@@ -93,26 +91,11 @@ class JurnalController extends Controller
         return back()->with('sukses', 'Jurnal dihapus.');
     }
 
-    /**
-     * Per guru: pertemuan terjadwal pada hari efektif bulan itu sampai hari ini, dan berapa yang sudah berjurnal.
-     * Mapel yang dua kali sehari di satu kelas dihitung satu pertemuan, sama seperti jurnalnya.
-     * shortcut: memakai guru mapel saat ini; jika guru mapel berganti di tengah bulan, pertemuan sebelum pergantian ikut dihitung untuk guru baru.
-     */
     private function rekap(Carbon $awal): Collection
     {
-        $hari = HariLibur::hariEfektif($awal->toDateString(), min($awal->copy()->endOfMonth(), today())->toDateString());
-        $perHari = Jadwal::with('pengajaran')->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->get()
-            ->groupBy('hari')->map(fn ($j) => $j->pluck('pengajaran')->unique('id'));
-        $wajib = $hari->flatMap(fn ($t) => ($perHari[Carbon::parse($t)->dayOfWeekIso] ?? collect())
-            ->map(fn (Pengajaran $p) => [$p->guru_id, "{$p->id} {$t}"]));
-        $terisi = JurnalMengajar::whereIn('tanggal', $hari)->get(['pengajaran_id', 'tanggal'])
-            ->map(fn (JurnalMengajar $j) => "{$j->pengajaran_id} {$j->tanggal->toDateString()}")->flip();
+        $keterisian = JurnalMengajar::keterisian($awal);
 
-        return Guru::whereIn('id', $wajib->pluck(0)->unique())->orderBy('nama')->get()->map(function (Guru $g) use ($wajib, $terisi) {
-            $kunci = $wajib->where(0, $g->id)->pluck(1);
-
-            return ['guru' => $g, 'wajib' => $kunci->count(), 'terisi' => $kunci->filter(fn ($k) => isset($terisi[$k]))->count()];
-        });
+        return Guru::whereIn('id', $keterisian->keys())->orderBy('nama')->get()->map(fn (Guru $g) => ['guru' => $g, ...$keterisian[$g->id]]);
     }
 
     private function pengajaranAktif(Guru $guru)

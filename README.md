@@ -14,7 +14,7 @@ Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap ka
 
 ### Memasang lewat `database/sia.sql`
 
-Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, dan pendaftar PPDB):
+Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, pendaftar PPDB, dan pengumuman):
 
 1. Di phpMyAdmin, buka tab Import, pilih `database/sia.sql`, lalu jalankan. Atau di Command Prompt, dari folder proyek:
 
@@ -80,9 +80,10 @@ Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di R
 
 ## Akhir semester dan akhir tahun
 
-1. Wali kelas memeriksa kelengkapan nilai di menu Rapor, lalu menerbitkan rapor. "Cetak sekelas" mencetak rapor semua siswa, satu siswa per halaman.
+1. Wali kelas memeriksa kelengkapan nilai di menu Rapor (Leger merekap nilai dan ketidakhadiran sekelas, bisa diekspor ke Excel), mengisi catatan dan ekstrakurikuler di rapor tiap siswa, lalu menerbitkan rapor. "Cetak sekelas" mencetak rapor semua siswa, satu siswa per halaman.
+   Di rapor semester 2 kelas 1-5, wali kelas juga menetapkan naik atau tinggal kelas.
 2. Ganti semester aktif di menu Tahun Ajaran.
-3. Akhir tahun: luluskan kelas 6 dari halaman kelasnya, aktifkan tahun ajaran baru, buat kelasnya, lalu tambahkan siswa dengan memilih kelas asal.
+3. Akhir tahun: luluskan kelas 6 dari halaman kelasnya, aktifkan tahun ajaran baru, buat kelasnya, lalu tambahkan siswa dengan memilih kelas asal. Siswa yang tinggal kelas ditandai dan tidak ikut "Pilih semua".
 
 ## Memulai data sungguhan
 

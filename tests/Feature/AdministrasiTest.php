@@ -278,4 +278,58 @@ class AdministrasiTest extends TestCase
         $this->delete(route('pengumuman.destroy', $pertama));
         $this->assertModelMissing($pertama);
     }
+
+    public function test_leger_merekap_nilai_akhir_dan_ketidakhadiran(): void
+    {
+        $ipa = Mapel::create(['kode' => 'IPA', 'nama' => 'IPA', 'kkm' => 75, 'urutan' => 2]);
+        $this->kelas->pengajaran()->create(['mapel_id' => $ipa->id, 'guru_id' => $this->wali->id]);
+        $lain = Siswa::factory()->create(['nama' => 'Budi']);
+        $this->kelas->siswa()->attach($lain, ['tahun_ajaran_id' => $this->tahun->id]);
+        $kunci = ['tahun_ajaran_id' => $this->tahun->id, 'semester' => 1];
+        Nilai::create([...$kunci, 'siswa_id' => $lain->id, 'mapel_id' => $this->pengajaran->mapel_id, 'harian' => 80, 'sts' => 80, 'sas' => 80]);
+        Nilai::create([...$kunci, 'siswa_id' => $lain->id, 'mapel_id' => $ipa->id, 'harian' => 70, 'sts' => 70, 'sas' => 70]);
+        Nilai::create([...$kunci, 'siswa_id' => $this->siswa->id, 'mapel_id' => $ipa->id, 'harian' => 90, 'sts' => null, 'sas' => 90]); // belum lengkap
+        Nilai::create([...$kunci, 'siswa_id' => $lain->id, 'mapel_id' => $ipa->id, 'semester' => 2, 'harian' => 10, 'sts' => 10, 'sas' => 10]);
+        foreach (['2026-09-01' => 'S', '2026-09-02' => 'A', '2026-09-03' => 'H', '2027-02-01' => 'I'] as $tanggal => $status) {
+            Absensi::create(['siswa_id' => $lain->id, 'tanggal' => $tanggal, 'status' => $status, 'dicatat_oleh' => $this->admin->id]);
+        }
+
+        $baris = $this->isiExcel($this->actingAs($this->wali->user)->get(route('rapor.leger', [$this->kelas, 1, 'ekspor' => 1])));
+        $this->assertSame(['No', 'NIS', 'Nama', 'MTK', 'IPA', 'Jumlah', 'Rata-rata', 'Sakit', 'Izin', 'Tanpa Keterangan'], $baris[0]);
+        // Urut nama: "=1+1" sebelum "Budi"; teks berawalan "=" tetap teks.
+        $this->assertSame(['=1+1', '', '', 0, '', 0, 0, 0], array_slice($baris[1], 2));
+        $this->assertSame(['Budi', 80, 70, 150, 75, 1, 0, 1], array_slice($baris[2], 2));
+
+        $this->get(route('rapor.leger', [$this->kelas, 1]))->assertOk()->assertSee('Rata-rata kelas')->assertSee('<td class="angka galat">70</td>', false);
+        $this->actingAs($this->siswa->user)->get(route('rapor.leger', [$this->kelas, 1]))->assertForbidden();
+    }
+
+    public function test_ekstrakurikuler_dan_kenaikan_kelas_di_rapor(): void
+    {
+        $this->kelas->update(['tingkat' => 3]);
+        $this->tahun->update(['semester_aktif' => 2]);
+        $url = route('rapor.catatan', [$this->siswa, $this->tahun, 2]);
+        $this->actingAs($this->wali->user)->put($url, ['catatan' => 'Baik', 'ekstrakurikuler' => "Pramuka: Baik\nTari: Sangat baik", 'naik' => '0'])->assertSessionHasNoErrors();
+        $rapor = $this->get(route('rapor.show', [$this->siswa, $this->tahun, 2]))->assertOk();
+        $rapor->assertSee("Pramuka: Baik\nTari: Sangat baik")->assertSee('tinggal di kelas 3')->assertSee('Keputusan akhir tahun');
+        $baru = Kelas::create(['tahun_ajaran_id' => TahunAjaran::create(['tahun_mulai' => 2027, 'semester_aktif' => 1])->id, 'nama' => '4A', 'tingkat' => 4]);
+        $this->actingAs($this->admin)->get(route('kelas.show', [$baru, 'asal' => $this->kelas->id]))->assertSee('Tinggal kelas');
+        $this->get(route('kelas.show', $baru))->assertDontSee('Tinggal kelas</span>', false);
+        $this->actingAs($this->wali->user);
+
+        $this->put($url, ['catatan' => 'Baik', 'naik' => '1']);
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 2]))->assertSee('naik ke kelas 4');
+        $this->put($url, ['catatan' => 'Baik', 'naik' => '']);
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 2]))->assertDontSee('ditetapkan:');
+
+        // Semester 1 dan kelas 6 tidak punya keputusan kenaikan.
+        $this->tahun->update(['semester_aktif' => 1]);
+        $this->put(route('rapor.catatan', [$this->siswa, $this->tahun, 1]), ['catatan' => 'Baik', 'naik' => '1']);
+        $this->assertNull(CatatanRapor::where('semester', 1)->value('naik'));
+        $this->get(route('rapor.show', [$this->siswa, $this->tahun, 1]))->assertDontSee('Keputusan akhir tahun')->assertDontSee('ditetapkan:');
+        $this->kelas->update(['tingkat' => 6]);
+        $this->tahun->update(['semester_aktif' => 2]);
+        $this->put($url, ['catatan' => 'Baik', 'naik' => '1']);
+        $this->assertNull(CatatanRapor::where('semester', 2)->value('naik'));
+    }
 }

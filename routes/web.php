@@ -131,6 +131,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::put('nilai/{pengajaran}/{semester}', [NilaiController::class, 'update'])->name('nilai.update');
         Route::get('rapor', [RaporController::class, 'index'])->name('rapor.index');
         Route::get('rapor/kelas/{kelas}/{semester}', [RaporController::class, 'kelas'])->name('rapor.kelas');
+        Route::get('rapor/kelas/{kelas}/{semester}/leger', [RaporController::class, 'leger'])->name('rapor.leger');
         Route::put('rapor/kelas/{kelas}/{semester}/terbit', [RaporController::class, 'terbit'])->name('rapor.terbit');
         Route::put('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'catatan'])->name('rapor.catatan');
     });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\Jadwal;
 use App\Models\Kelas;
@@ -70,6 +71,9 @@ class KelasController extends Controller
                 ->whereDoesntHave('kelas', fn ($q) => $q->where('kelas.tahun_ajaran_id', $kelas->tahun_ajaran_id))
                 ->when($f['asal'] ?? null, fn ($q, $asal) => $q->whereRelation('kelas', 'kelas.id', $asal))
                 ->orderBy('nama')->get(),
+            // Siswa yang di rapor semester 2 kelas asalnya ditetapkan tinggal kelas.
+            'tinggal' => CatatanRapor::where(['semester' => 2, 'naik' => false])
+                ->whereIn('tahun_ajaran_id', Kelas::whereKey($f['asal'] ?? 0)->select('tahun_ajaran_id'))->pluck('siswa_id'),
         ]);
     }
 

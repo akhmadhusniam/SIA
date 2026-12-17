@@ -1,3 +1,4 @@
+@php($naik = $semester === 2 && $kelas->tingkat < 6)
 <x-cetak :title="'Rapor '.($siswa ? $siswa->nama : $kelas->nama)" massal>
     <x-slot:atas>
         @if ($siswa && Gate::allows('isi-catatan', [$siswa, $tahun, $semester]))
@@ -8,8 +9,14 @@
                     <div class="pesan" role="status">{{ session('sukses') }}</div>
                 @endif
                 <label for="catatan">Catatan wali kelas</label>
-                <textarea id="catatan" name="catatan" rows="3" maxlength="1000" required>{{ old('catatan', $catatan[$siswa->id] ?? null) }}</textarea>
+                <textarea id="catatan" name="catatan" rows="3" maxlength="1000" required>{{ old('catatan', $catatan->get($siswa->id)?->catatan) }}</textarea>
                 @error('catatan') <small class="galat">{{ $message }}</small> @enderror
+                <label for="ekstrakurikuler">Ekstrakurikuler <small class="redup">(satu kegiatan per baris, misalnya: Pramuka: Baik)</small></label>
+                <textarea id="ekstrakurikuler" name="ekstrakurikuler" rows="2" maxlength="500">{{ old('ekstrakurikuler', $catatan->get($siswa->id)?->ekstrakurikuler) }}</textarea>
+                @error('ekstrakurikuler') <small class="galat">{{ $message }}</small> @enderror
+                @if ($semester === 2 && $kelas->tingkat < 6)
+                    <x-select name="naik" label="Keputusan akhir tahun" :options="[1 => 'Naik ke kelas '.($kelas->tingkat + 1), 0 => 'Tinggal di kelas '.$kelas->tingkat]" :value="$catatan->get($siswa->id)?->naik === null ? null : (int) $catatan->get($siswa->id)->naik" kosong="Belum ditetapkan" />
+                @endif
                 <p><button>Simpan catatan</button></p>
             </form>
         @endif
@@ -39,7 +46,13 @@
                 @endforeach
                 </tbody>
             </table>
-            <table class="data"><thead><tr><th>Catatan wali kelas</th></tr></thead><tbody><tr><td>{{ $catatan[$siswa->id] ?? '-' }}</td></tr></tbody></table>
+            @php($c = $catatan->get($siswa->id))
+            <table class="data"><thead><tr><th>Ekstrakurikuler</th></tr></thead><tbody><tr><td class="baris-baru">{{ $c?->ekstrakurikuler ?? '-' }}</td></tr></tbody></table>
+            <table class="data"><thead><tr><th>Catatan wali kelas</th></tr></thead><tbody><tr><td>{{ $c?->catatan ?? '-' }}</td></tr></tbody></table>
+            @if ($semester === 2 && $kelas->tingkat < 6 && $c?->naik !== null)
+                <p class="keputusan">Berdasarkan pencapaian seluruh kompetensi, peserta didik ditetapkan:
+                    <strong>{{ $c->naik ? 'naik ke kelas '.($kelas->tingkat + 1) : 'tinggal di kelas '.$kelas->tingkat }}</strong>.</p>
+            @endif
             <div class="ttd">
                 <div>Orang tua/wali<div class="ruang"></div>{{ $siswa->nama_wali }}</div>
                 <div>Kepala sekolah<div class="ruang"></div>{{ config('sekolah.kepala') }}<br>NIP {{ config('sekolah.kepala_nip') }}</div>

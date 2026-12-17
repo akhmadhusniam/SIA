@@ -89,6 +89,8 @@ form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
 .lembar .data { margin-bottom: 1.25rem; }
 .lembar .data th, .lembar .data td { border: 1px solid #444; color: inherit; }
 .lembar .identitas { margin-bottom: 1.25rem; }
+.baris-baru { white-space: pre-line; }
+.keputusan { border: 1px solid #444; padding: .5rem .6rem; }
 .lembar .identitas td { border: 0; padding: .15rem .4rem; vertical-align: top; }
 .ttd { display: flex; justify-content: space-between; gap: 2rem; margin-top: 2rem; text-align: center; break-inside: avoid; }
 .ttd > div { flex: 1; }

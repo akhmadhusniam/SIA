@@ -28,7 +28,7 @@
     </section>
     @if ($admin)
         <section class="kartu"><h2>Tambah siswa</h2>
-            <p class="redup">Berisi siswa aktif yang belum punya kelas pada {{ $kelas->tahunAjaran->nama }}. Untuk kenaikan kelas, pilih kelas asalnya.</p>
+            <p class="redup">Berisi siswa aktif yang belum punya kelas pada {{ $kelas->tahunAjaran->nama }}. Untuk kenaikan kelas, pilih kelas asalnya; siswa yang tinggal kelas menurut rapor tidak ikut "Pilih semua".</p>
             <form class="baris">
                 <x-select name="asal" label="Kelas asal" :options="$kelasAsal" :value="request('asal')" kosong="Semua" />
                 <button class="lunak">Saring</button>
@@ -41,7 +41,11 @@
                     <p><label class="cek"><input type="checkbox" onchange="this.form.querySelectorAll('.calon').forEach(c => c.checked = this.checked)"> Pilih semua ({{ $calon->count() }})</label></p>
                     <div class="pilihan">
                         @foreach ($calon as $s)
-                            <label class="cek"><input class="calon" type="checkbox" name="siswa_id[]" value="{{ $s->id }}"> {{ $s->nama }} ({{ $s->nis }})</label>
+                            @if ($tinggal->contains($s->id))
+                                <label class="cek"><input type="checkbox" name="siswa_id[]" value="{{ $s->id }}"> {{ $s->nama }} ({{ $s->nis }}) <span class="lencana awas">Tinggal kelas</span></label>
+                            @else
+                                <label class="cek"><input class="calon" type="checkbox" name="siswa_id[]" value="{{ $s->id }}"> {{ $s->nama }} ({{ $s->nis }})</label>
+                            @endif
                         @endforeach
                     </div>
                     <button>Tambahkan ke {{ $kelas->nama }}</button>

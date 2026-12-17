@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatatanRapor;
+use App\Models\Mapel;
+use App\Models\Pendaftar;
 use App\Models\Siswa;
+use App\Models\Surat;
 use App\Support\Excel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +57,22 @@ class SiswaController extends Controller
         $siswa->update($this->validasi($request, $siswa));
 
         return redirect()->route('siswa.index')->with('sukses', 'Data siswa diperbarui.');
+    }
+
+    /** Riwayat lengkap satu siswa: identitas, kelas per tahun, nilai, ketidakhadiran, dan keterangan keluar. */
+    public function induk(Siswa $siswa): View
+    {
+        $siswa->load(['nilai', 'absensi' => fn ($q) => $q->where('status', '!=', 'H')]);
+
+        return view('siswa.induk', [
+            'siswa' => $siswa,
+            'kelas' => $siswa->kelas()->with('tahunAjaran', 'wali')->orderBy('kelas.tahun_ajaran_id')->get(),
+            'nilai' => $siswa->nilai,
+            'mapel' => Mapel::orderBy('urutan')->get(),
+            'catatan' => CatatanRapor::where('siswa_id', $siswa->id)->get()->keyBy(fn ($c) => "{$c->tahun_ajaran_id}-{$c->semester}"),
+            'pendaftar' => Pendaftar::where('siswa_id', $siswa->id)->first(),
+            'pindah' => Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'pindah'])->latest('tanggal')->latest('id')->first(),
+        ]);
     }
 
     public function destroy(Siswa $siswa): RedirectResponse

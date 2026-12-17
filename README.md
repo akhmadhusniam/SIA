@@ -64,6 +64,11 @@ Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
 
+## Buku induk
+
+Siswa > Buku induk menampilkan identitas, riwayat kelas dan keputusan kenaikan, nilai akhir dan ketidakhadiran per semester, serta keterangan
+keluar (lulus atau pindah). Bisa dibuka admin dan kepala sekolah, lalu dicetak. Untuk siswa yang sudah keluar, pilih statusnya di saringan.
+
 ## Siswa pindah
 
 Siswa > Surat pindah membuat surat keterangan pindah sekolah bernomor, tercatat di agenda surat keluar. Jika dicentang, status siswa sekaligus

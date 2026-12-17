@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Absensi;
+use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -104,7 +105,7 @@ class SimsTest extends TestCase
                 route('pengumuman.index'), route('pengumuman.edit', $pengumuman),
             ],
             'admin kepsek' => [
-                route('siswa.index'), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
+                route('siswa.index'), route('siswa.induk', $this->siswa), route('guru.index'), route('kelas.index'), route('kelas.show', $this->kelas), route('tagihan.index'),
                 route('tagihan.index', ['status' => 'menunggak', 'kelas_id' => $this->kelas->id, 'q' => 'a']), route('tagihan.show', $tagihan),
                 route('pembayaran.index'), route('surat.index'), route('surat.index', ['arah' => 'keluar']), route('surat.cetak', $surat),
                 route('tagihan.index', ['surat' => 1]),
@@ -357,6 +358,29 @@ class SimsTest extends TestCase
         $kode = config('sekolah.kode');
         $this->assertSame(['X/1', "001/$kode/X/2026", "002/$kode/X/2026", "001/$kode/I/2027"], Surat::orderBy('id')->pluck('nomor_surat')->all());
         $this->get(route('surat.cetak', Surat::whereNotNull('siswa_id')->sole()))->assertSee('beasiswa')->assertSee('kelas 1A')->assertSee('siswa aktif');
+    }
+
+    public function test_buku_induk_memuat_riwayat_kelas_nilai_dan_keterangan_keluar(): void
+    {
+        $kunci = ['siswa_id' => $this->siswa->id, 'mapel_id' => $this->mapel->id, 'tahun_ajaran_id' => $this->tahun->id];
+        Nilai::create([...$kunci, 'semester' => 1, 'harian' => 80, 'sts' => 80, 'sas' => 80]);
+        Nilai::create([...$kunci, 'semester' => 2, 'harian' => 90, 'sts' => 90, 'sas' => 90]);
+        CatatanRapor::create([...collect($kunci)->except('mapel_id')->all(), 'semester' => 2, 'catatan' => 'Baik', 'naik' => true]);
+        foreach (['2026-09-01' => 'S', '2026-09-02' => 'S', '2027-02-01' => 'A'] as $tanggal => $status) {
+            Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => $tanggal, 'status' => $status, 'dicatat_oleh' => $this->admin->id]);
+        }
+        $tahunDepan = TahunAjaran::create(['tahun_mulai' => 2027, 'semester_aktif' => 1]);
+        Kelas::create(['tahun_ajaran_id' => $tahunDepan->id, 'nama' => '2A', 'tingkat' => 2, 'wali_guru_id' => $this->guruLain->id])
+            ->siswa()->attach($this->siswa, ['tahun_ajaran_id' => $tahunDepan->id]);
+        $this->actingAs($this->admin)->post(route('surat.pindah', $this->siswa), ['sekolah_tujuan' => 'SD Negeri 2 Kota Baru', 'alasan' => 'ikut orang tua', 'ubah_status' => '1']);
+
+        $isi = $this->get(route('siswa.induk', $this->siswa))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/2026\/2027<\/td><td>1A<\/td><td>[^<]+<\/td>\s*<td>Naik ke kelas 2/', $isi);
+        $this->assertStringContainsString('Kelas 2A, tahun ajaran 2027/2028', $isi);
+        $this->assertMatchesRegularExpression('/Matematika<\/td>\s*<td class="angka">80<\/td>\s*<td class="angka">90<\/td>/', $isi);
+        $this->assertMatchesRegularExpression('/Sakit \(hari\)<\/td>\s*<td class="angka">2<\/td>\s*<td class="angka">0<\/td>/', $isi);
+        $this->assertMatchesRegularExpression('/Tanpa keterangan \(hari\)<\/td>\s*<td class="angka">0<\/td>\s*<td class="angka">1<\/td>/', $isi);
+        $this->assertStringContainsString('Pindah ke SD Negeri 2 Kota Baru dengan alasan ikut orang tua', $isi);
     }
 
     public function test_surat_pindah_bernomor_dan_menonaktifkan_siswa(): void

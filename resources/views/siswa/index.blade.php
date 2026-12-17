@@ -21,9 +21,12 @@
                 <td>{{ $s->nama_wali }}<br><small class="redup">{{ $s->telepon_wali }}</small></td>
                 <td>{{ $s->user ? 'Ada' : 'Belum' }}</td>
                 <td>
-                    @if ($admin)
+                    @if (! $admin)
+                        <a href="{{ route('siswa.induk', $s) }}">Buku induk</a>
+                    @else
                         <div class="aksi">
                             <a href="{{ route('siswa.edit', $s) }}">Ubah</a>
+                            <a href="{{ route('siswa.induk', $s) }}">Buku induk</a>
                             @if ($s->status === 'aktif')
                                 <a href="{{ route('surat.keterangan', $s) }}">Surat keterangan</a>
                                 <a href="{{ route('surat.pindah', $s) }}">Surat pindah</a>

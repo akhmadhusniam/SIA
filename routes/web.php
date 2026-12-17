@@ -107,6 +107,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
 
     Route::middleware('role:admin,kepsek')->group(function () {
         Route::get('siswa', [SiswaController::class, 'index'])->name('siswa.index');
+        Route::get('siswa/{siswa}/induk', [SiswaController::class, 'induk'])->name('siswa.induk');
         Route::get('guru', [GuruController::class, 'index'])->name('guru.index');
         Route::resource('kelas', KelasController::class)->only('index', 'show');
         Route::resource('tagihan', TagihanController::class)->only('index', 'show');

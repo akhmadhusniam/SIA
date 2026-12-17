@@ -1,5 +1,6 @@
 @php($judul = ['pindah' => 'Surat Keterangan Pindah Sekolah', 'masuk' => 'Surat Keterangan Pindah Masuk'][$surat->jenis] ?? 'Surat Keterangan')
 @php($pindah = in_array($surat->jenis, ['pindah', 'masuk'], true))
+@php($s = $surat->siswa)
 <x-cetak :title="$judul">
     <h2>{{ Str::upper($judul) }}<br><small>Nomor: {{ $surat->nomor_surat }}</small></h2>
     <p>Yang bertanda tangan di bawah ini, Kepala {{ config('sekolah.nama') }}, menerangkan bahwa:</p>
@@ -11,8 +12,16 @@
             <tr><td>Jenis kelamin</td><td>: {{ $surat->siswa->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</td></tr>
             <tr><td>Kelas</td><td>: {{ $kelas?->nama ?? '-' }}</td></tr>
         @endif
+        <tr><td>Agama</td><td>: {{ $s->agama ?? '-' }}</td></tr>
         <tr><td>Alamat</td><td>: {{ $surat->siswa->alamat }}</td></tr>
-        <tr><td>Nama orang tua/wali</td><td>: {{ $surat->siswa->nama_wali }}</td></tr>
+        @if ($s->nama_ayah || $s->nama_ibu)
+            <tr><td>Nama ayah</td><td>: {{ $s->nama_ayah ?? '-' }}</td></tr>
+            <tr><td>Nama ibu</td><td>: {{ $s->nama_ibu ?? '-' }}</td></tr>
+        @endif
+        {{-- Wali hanya dicantumkan jika orang lain, atau jika nama ayah dan ibu belum diisi. --}}
+        @unless (in_array($s->nama_wali, [$s->nama_ayah, $s->nama_ibu], true))
+            <tr><td>Nama orang tua/wali</td><td>: {{ $s->nama_wali }}</td></tr>
+        @endunless
     </table>
     @if ($surat->jenis === 'masuk')
         <p>telah diterima sebagai siswa pindahan dari <strong>{{ $surat->pihak }}</strong> di {{ config('sekolah.nama') }}{{ $kelas ? ", kelas {$kelas->nama}, tahun ajaran {$tahun->nama}" : '' }},

@@ -70,18 +70,12 @@ class Tagihan extends Model
         return Attribute::get(fn () => $this->nominal - $this->terbayar);
     }
 
-    /** Tautan wa.me berisi pesan pengingat ke wali; null jika nomor wali tidak bisa dipakai. Butuh relasi siswa dan kolom terbayar. */
+    /** Pengingat ke wali lewat WhatsApp; butuh relasi siswa dan kolom terbayar. */
     public function tautanWhatsapp(): ?string
     {
-        $nomor = $this->siswa->nomorWhatsapp();
-        if (! $nomor) {
-            return null;
-        }
-        $pesan = "Yth. Bapak/Ibu {$this->siswa->nama_wali},\n\nKami mengingatkan bahwa tagihan {$this->jenis} bulan "
+        return $this->siswa->tautanWhatsapp("Yth. Bapak/Ibu {$this->siswa->nama_wali},\n\nKami mengingatkan bahwa tagihan {$this->jenis} bulan "
             .Carbon::createFromFormat('!Y-m', $this->periode)->translatedFormat('F Y')." atas nama {$this->siswa->nama} sebesar Rp "
             .number_format($this->sisa, 0, ',', '.').', jatuh tempo '.$this->jatuh_tempo->translatedFormat('d F Y').', belum lunas. '
-            ."Mohon abaikan pesan ini jika sudah membayar.\n\nTerima kasih.\n".config('sekolah.nama');
-
-        return "https://wa.me/{$nomor}?text=".rawurlencode($pesan);
+            .'Mohon abaikan pesan ini jika sudah membayar.');
     }
 }

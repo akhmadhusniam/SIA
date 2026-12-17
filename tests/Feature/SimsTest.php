@@ -518,4 +518,20 @@ class SimsTest extends TestCase
         $this->bayar($tagihan, 60000);
         $this->get(route('tagihan.index'))->assertSee('Lunas')->assertDontSee('Ingatkan via WA');
     }
+
+    public function test_siswa_alpa_bisa_dikabarkan_ke_wali_lewat_whatsapp(): void
+    {
+        $this->siswa->update(['nama_wali' => 'Pak Budi', 'telepon_wali' => '081234567890']);
+        $halaman = fn () => $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id]));
+        $this->actingAs($this->wali->user)->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'A']])->assertSessionHasNoErrors();
+
+        $pesan = "Yth. Bapak/Ibu Pak Budi,\n\nKami memberitahukan bahwa ananda {$this->siswa->nama} (kelas 1A) tidak hadir di sekolah tanpa keterangan pada hari Kamis, 15 Oktober 2026."
+            ." Mohon sampaikan alasan ketidakhadirannya kepada wali kelas.\n\nTerima kasih.\n".config('sekolah.nama');
+        $halaman()->assertSee('https://wa.me/6281234567890?text='.rawurlencode($pesan), false);
+        $this->actingAs($this->kepsek);
+        $halaman()->assertOk()->assertDontSee('Kabari wali via WA'); // kepala sekolah hanya melihat
+
+        $this->actingAs($this->wali->user)->put(route('absensi.store', $this->kelas), ['tanggal' => '2026-10-15', 'status' => [$this->siswa->id => 'S']]);
+        $halaman()->assertDontSee('Kabari wali via WA');
+    }
 }

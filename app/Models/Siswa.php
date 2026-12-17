@@ -84,4 +84,12 @@ class Siswa extends Model
 
         return preg_match('/^628\d{7,11}$/', $n) ? $n : null;
     }
+
+    /** Tautan wa.me ke wali berisi pesan yang sudah terisi; null jika nomor wali tidak bisa dipakai. */
+    public function tautanWhatsapp(string $pesan): ?string
+    {
+        $nomor = $this->nomorWhatsapp();
+
+        return $nomor ? "https://wa.me/{$nomor}?text=".rawurlencode($pesan."\n\nTerima kasih.\n".config('sekolah.nama')) : null;
+    }
 }

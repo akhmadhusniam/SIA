@@ -26,7 +26,11 @@
                     <tbody>
                     @forelse ($kelas->siswa as $s)
                         @php($a = $s->absensi->first())
-                        <tr><td>{{ $loop->iteration }}</td><td>{{ $s->nama }}</td>
+                        <tr><td>{{ $loop->iteration }}</td><td>{{ $s->nama }}
+                            @if ($boleh && $a?->status === 'A' && ($wa = $a->tautanWhatsapp($s, $kelas)))
+                                <br><a class="tombol lunak kecil" href="{{ $wa }}" target="_blank" rel="noopener">Kabari wali via WA</a>
+                            @endif
+                        </td>
                             <td><div class="status" role="radiogroup" aria-label="Status {{ $s->nama }}">
                                 @foreach (\App\Models\Absensi::STATUS as $kode => $label)
                                     <label class="cek"><input type="radio" name="status[{{ $s->id }}]" value="{{ $kode }}" @checked(old("status.{$s->id}", $a?->status ?? ($boleh ? 'H' : null)) === $kode)>{{ $label }}</label>

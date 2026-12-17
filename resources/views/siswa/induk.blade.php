@@ -7,6 +7,7 @@
         <tr><td>Tempat, tanggal lahir</td><td>: {{ $siswa->tempat_lahir }}, {{ $siswa->tanggal_lahir->translatedFormat('d F Y') }}</td><td>{{ $masuk ? 'Pindahan dari' : 'Asal TK/PAUD' }}</td><td>: {{ $masuk ? $masuk->pihak.' ('.$masuk->tanggal->translatedFormat('d M Y').')' : ($pendaftar?->asal_sekolah ?? '-') }}</td></tr>
         <tr><td>Alamat</td><td colspan="3">: {{ $siswa->alamat }}</td></tr>
         <tr><td>Nama ayah</td><td>: {{ $siswa->nama_ayah ?? '-' }}</td><td>Nama ibu</td><td>: {{ $siswa->nama_ibu ?? '-' }}</td></tr>
+        <tr><td>Pekerjaan ayah</td><td>: {{ $siswa->pekerjaan_ayah ?? '-' }}</td><td>Pekerjaan ibu</td><td>: {{ $siswa->pekerjaan_ibu ?? '-' }}</td></tr>
         <tr><td>Orang tua/wali</td><td colspan="3">: {{ $siswa->nama_wali }}{{ $siswa->telepon_wali ? ", telp. {$siswa->telepon_wali}" : '' }}</td></tr>
     </table>
 

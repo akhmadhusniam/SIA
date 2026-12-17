@@ -180,7 +180,7 @@ class ModulDemoSeeder extends Seeder
 
         foreach (['diterima', 'diterima', 'diterima', 'ditolak', 'baru', 'baru', 'baru', 'baru'] as $status) {
             Pendaftar::create([
-                ...Arr::except(Siswa::factory()->raw(), ['nis', 'status']),
+                ...Arr::except(Siswa::factory()->raw(), ['nis', 'status', 'pekerjaan_ayah', 'pekerjaan_ibu']),
                 'nisn' => null,
                 'tahun_ajaran_id' => $berikutnya->id,
                 'tanggal_lahir' => fake()->dateTimeBetween("$lahir-01-01", "$lahir-12-31")->format('Y-m-d'),

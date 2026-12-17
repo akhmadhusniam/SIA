@@ -102,4 +102,4 @@ Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di R
 ## Memulai data sungguhan
 
 `APP_ENV=production` dan `APP_DEBUG=false` di `.env`, lalu `php artisan migrate:fresh --seed` (**menghapus semua data**).
-Urutan pengisian: guru, kelas (wali kelas), siswa (bisa lewat Siswa > Impor Excel, sekaligus mengisi kelasnya; kolom Agama, Nama Ayah, dan Nama Ibu tidak wajib), buat akun, tagihan.
+Urutan pengisian: guru, kelas (wali kelas), siswa (bisa lewat Siswa > Impor Excel, sekaligus mengisi kelasnya; kolom Agama, nama dan pekerjaan ayah, serta nama dan pekerjaan ibu tidak wajib), buat akun, tagihan.

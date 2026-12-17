@@ -164,7 +164,7 @@ class AdministrasiTest extends TestCase
 
         $this->actingAs($this->kepsek);
         [, $siswa] = $this->isiExcel($this->get(route('siswa.index', ['ekspor' => 1])));
-        $this->assertSame([$this->siswa->nis, '=1+1', $this->siswa->agama, '6A', 'Aktif'], [$siswa[0], $siswa[2], $siswa[4], $siswa[12], $siswa[13]]);
+        $this->assertSame([$this->siswa->nis, '=1+1', $this->siswa->agama, $this->siswa->pekerjaan_ibu, '6A', 'Aktif'], [$siswa[0], $siswa[2], $siswa[4], $siswa[11], $siswa[14], $siswa[15]]);
         $this->assertSame($this->siswa->tanggal_lahir->toDateString(), $siswa[6]->format('Y-m-d'));
 
         [, $t] = $this->isiExcel($this->get(route('tagihan.index', ['ekspor' => 1, 'status' => 'belum'])));

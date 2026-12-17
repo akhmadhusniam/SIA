@@ -28,11 +28,11 @@ class ImporSiswaController extends Controller
 {
     public const KOLOM = [
         'nis' => 'NIS', 'nisn' => 'NISN', 'nama' => 'Nama', 'jenis_kelamin' => 'L/P', 'agama' => 'Agama', 'tempat_lahir' => 'Tempat Lahir',
-        'tanggal_lahir' => 'Tanggal Lahir', 'alamat' => 'Alamat', 'nama_ayah' => 'Nama Ayah', 'nama_ibu' => 'Nama Ibu', 'nama_wali' => 'Nama Wali', 'telepon_wali' => 'Telepon Wali', 'kelas' => 'Kelas',
+        'tanggal_lahir' => 'Tanggal Lahir', 'alamat' => 'Alamat', 'nama_ayah' => 'Nama Ayah', 'pekerjaan_ayah' => 'Pekerjaan Ayah', 'nama_ibu' => 'Nama Ibu', 'pekerjaan_ibu' => 'Pekerjaan Ibu', 'nama_wali' => 'Nama Wali', 'telepon_wali' => 'Telepon Wali', 'kelas' => 'Kelas',
     ];
 
-    // Agama dan nama ayah/ibu ditambahkan belakangan; template lama tanpa kolom itu tetap diterima.
-    private const OPSIONAL = ['nisn', 'agama', 'nama_ayah', 'nama_ibu', 'telepon_wali', 'kelas'];
+    // Agama serta nama dan pekerjaan ayah/ibu ditambahkan belakangan; template lama tanpa kolom itu tetap diterima.
+    private const OPSIONAL = ['nisn', 'agama', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'telepon_wali', 'kelas'];
 
     // shortcut: baris divalidasi satu per satu dalam satu request, pindahkan ke queue jika perlu lebih dari 1000 siswa per berkas.
     private const MAKS_BARIS = 1000;

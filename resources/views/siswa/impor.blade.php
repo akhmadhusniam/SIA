@@ -15,7 +15,9 @@
                 <tr><td>Tanggal Lahir</td><td>Ya</td><td>Hari/bulan/tahun, contoh: 25/03/2019</td></tr>
                 <tr><td>Alamat</td><td>Ya</td><td>Alamat rumah</td></tr>
                 <tr><td>Nama Ayah</td><td>Tidak</td><td>Nama ayah kandung</td></tr>
+                <tr><td>Pekerjaan Ayah</td><td>Tidak</td><td>Contoh: Wiraswasta, Petani, PNS</td></tr>
                 <tr><td>Nama Ibu</td><td>Tidak</td><td>Nama ibu kandung</td></tr>
+                <tr><td>Pekerjaan Ibu</td><td>Tidak</td><td>Contoh: Mengurus rumah tangga, Pedagang</td></tr>
                 <tr><td>Nama Wali</td><td>Ya</td><td>Nama orang tua atau wali</td></tr>
                 <tr><td>Telepon Wali</td><td>Tidak</td><td>Contoh: 081234567890</td></tr>
                 <tr><td>Kelas</td><td>Tidak</td>

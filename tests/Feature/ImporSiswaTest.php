@@ -74,15 +74,15 @@ class ImporSiswaTest extends TestCase
 
     public function test_agama_dan_nama_orang_tua_ikut_diimpor(): void
     {
-        $judul = [...self::JUDUL, 'Agama', 'Nama Ayah', 'Nama Ibu'];
+        $judul = [...self::JUDUL, 'Agama', 'Nama Ayah', 'Nama Ibu', 'Pekerjaan Ayah', 'Pekerjaan Ibu'];
         $this->impor($judul, $this->baris([10 => 'islam', 11 => 'Andi Santoso', 12 => 'Sari Wulan']), $this->baris([0 => '5002', 1 => '', 10 => 'Lainnya']))
             ->assertSessionHasErrors('berkas');
         $this->assertSame(['Baris 3: Agama yang dipilih tidak valid.'], $this->pesan());
 
-        $this->impor($judul, $this->baris([10 => 'islam', 11 => 'Andi Santoso', 12 => 'Sari Wulan']), $this->baris([0 => '5002', 1 => '', 10 => '']))
+        $this->impor($judul, $this->baris([10 => 'islam', 11 => 'Andi Santoso', 12 => 'Sari Wulan', 13 => 'Petani', 14 => 'Pedagang']), $this->baris([0 => '5002', 1 => '', 10 => '']))
             ->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('siswa', ['nis' => '5001', 'agama' => 'Islam', 'nama_ayah' => 'Andi Santoso', 'nama_ibu' => 'Sari Wulan']);
-        $this->assertDatabaseHas('siswa', ['nis' => '5002', 'agama' => null, 'nama_ayah' => null]);
+        $this->assertDatabaseHas('siswa', ['nis' => '5001', 'agama' => 'Islam', 'nama_ayah' => 'Andi Santoso', 'nama_ibu' => 'Sari Wulan', 'pekerjaan_ayah' => 'Petani', 'pekerjaan_ibu' => 'Pedagang']);
+        $this->assertDatabaseHas('siswa', ['nis' => '5002', 'agama' => null, 'nama_ayah' => null, 'pekerjaan_ayah' => null]);
     }
 
     public function test_sel_angka_dan_tanggal_excel_dibaca_dengan_benar(): void
@@ -139,7 +139,7 @@ class ImporSiswaTest extends TestCase
         $reader->open($path);
         foreach ($reader->getSheetIterator() as $sheet) {
             foreach ($sheet->getRowIterator() as $row) {
-                $this->assertSame(['NIS', 'NISN', 'Nama', 'L/P', 'Agama', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Nama Ayah', 'Nama Ibu', 'Nama Wali', 'Telepon Wali', 'Kelas'], $row->toArray());
+                $this->assertSame(['NIS', 'NISN', 'Nama', 'L/P', 'Agama', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Nama Ayah', 'Pekerjaan Ayah', 'Nama Ibu', 'Pekerjaan Ibu', 'Nama Wali', 'Telepon Wali', 'Kelas'], $row->toArray());
                 break;
             }
         }

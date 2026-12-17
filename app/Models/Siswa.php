@@ -23,7 +23,7 @@ class Siswa extends Model
 
     protected $fillable = [
         'nis', 'nisn', 'nama', 'jenis_kelamin', 'agama', 'tempat_lahir', 'tanggal_lahir',
-        'alamat', 'nama_ayah', 'nama_ibu', 'nama_wali', 'telepon_wali', 'status',
+        'alamat', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'nama_wali', 'telepon_wali', 'status',
     ];
 
     protected function casts(): array

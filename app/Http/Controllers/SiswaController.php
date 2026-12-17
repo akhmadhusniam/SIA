@@ -28,7 +28,7 @@ class SiswaController extends Controller
         if ($request->boolean('ekspor')) {
             return Excel::unduh('siswa', [...ImporSiswaController::KOLOM, 'Status'], $query->get()->map(fn (Siswa $s) => [
                 $s->nis, $s->nisn, $s->nama, $s->jenis_kelamin, $s->agama, $s->tempat_lahir, $s->tanggal_lahir, $s->alamat,
-                $s->nama_ayah, $s->nama_ibu, $s->nama_wali, $s->telepon_wali, $s->kelas->first()?->nama, Siswa::STATUS[$s->status],
+                $s->nama_ayah, $s->pekerjaan_ayah, $s->nama_ibu, $s->pekerjaan_ibu, $s->nama_wali, $s->telepon_wali, $s->kelas->first()?->nama, Siswa::STATUS[$s->status],
             ]));
         }
 
@@ -104,6 +104,8 @@ class SiswaController extends Controller
             'alamat' => 'required|string|max:500',
             'nama_ayah' => 'nullable|string|max:255',
             'nama_ibu' => 'nullable|string|max:255',
+            'pekerjaan_ayah' => 'nullable|string|max:100',
+            'pekerjaan_ibu' => 'nullable|string|max:100',
             'nama_wali' => 'required|string|max:255',
             'telepon_wali' => 'nullable|string|max:20',
             'status' => ['required', Rule::in(array_keys(Siswa::STATUS))],

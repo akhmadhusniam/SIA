@@ -14,7 +14,9 @@
             <x-input name="tanggal_lahir" label="Tanggal lahir" type="date" :value="$siswa?->tanggal_lahir->toDateString()" required />
             <x-input name="alamat" label="Alamat" :value="$siswa?->alamat" required maxlength="500" />
             <x-input name="nama_ayah" label="Nama ayah" :value="$siswa?->nama_ayah" maxlength="255" />
+            <x-input name="pekerjaan_ayah" label="Pekerjaan ayah" :value="$siswa?->pekerjaan_ayah" maxlength="100" />
             <x-input name="nama_ibu" label="Nama ibu" :value="$siswa?->nama_ibu" maxlength="255" />
+            <x-input name="pekerjaan_ibu" label="Pekerjaan ibu" :value="$siswa?->pekerjaan_ibu" maxlength="100" />
             <x-input name="nama_wali" label="Nama orang tua/wali" :value="$siswa?->nama_wali" required />
             <x-input name="telepon_wali" label="Telepon orang tua/wali" type="tel" :value="$siswa?->telepon_wali" maxlength="20" />
             <x-select name="status" label="Status" :options="\App\Models\Siswa::STATUS" :value="$siswa?->status ?? 'aktif'" />

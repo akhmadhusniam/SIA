@@ -586,4 +586,23 @@ class SimsTest extends TestCase
         $this->actingAs($this->wali->user)->delete(route('jurnal.destroy', $jurnal));
         $this->assertModelMissing($jurnal);
     }
+
+    public function test_rekap_keterisian_jurnal_per_guru(): void
+    {
+        // Senin dan Kamis; dua jam Kamis tetap satu pertemuan. Sampai 15 Oktober: Senin 5, 12 dan Kamis 1, 8, 15 = 5 pertemuan.
+        foreach ([[1, '07:30', '08:40'], [4, '07:30', '08:40'], [4, '10:10', '11:20']] as [$hari, $mulai, $selesai]) {
+            Jadwal::create(['pengajaran_id' => $this->pengajaran->id, 'hari' => $hari, 'mulai' => $mulai, 'selesai' => $selesai]);
+        }
+        foreach (['2026-10-01', '2026-10-12', '2026-10-13'] as $tanggal) { // 13 Oktober Selasa: tidak terjadwal, tidak dihitung
+            JurnalMengajar::create(['pengajaran_id' => $this->pengajaran->id, 'guru_id' => $this->wali->id, 'tanggal' => $tanggal, 'materi' => 'Bilangan']);
+        }
+        $baris = fn ($wajib, $terisi, $persen) => ["{$this->wali->nama}</td><td class=\"angka\">{$wajib}</td><td class=\"angka\">{$terisi}</td>", "{$persen}%"];
+
+        $this->actingAs($this->kepsek)->get(route('jurnal.index', ['bulan' => '2026-10']))->assertSee('Keterisian jurnal Oktober 2026')
+            ->assertSeeInOrder($baris(5, 2, 40), false)->assertDontSee($this->guruLain->nama.'</td><td class="angka">', false);
+        HariLibur::create(['mulai' => '2026-10-08', 'selesai' => '2026-10-08', 'keterangan' => 'Libur']);
+        $this->get(route('jurnal.index', ['bulan' => '2026-10']))->assertSeeInOrder($baris(4, 2, 50), false);
+        $this->get(route('jurnal.index', ['bulan' => '2026-11']))->assertDontSee('Keterisian jurnal'); // belum terjadi
+        $this->actingAs($this->wali->user)->get(route('jurnal.index', ['bulan' => '2026-10']))->assertDontSee('Keterisian jurnal');
+    }
 }

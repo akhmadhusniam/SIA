@@ -73,6 +73,7 @@ Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda
 Guru mencatat materi yang diajarkan di Akademik > Jurnal Mengajar: satu jurnal untuk satu mata pelajaran di satu kelas per hari, dengan catatan opsional.
 Jadwal mengajar di Beranda guru menandai jam yang jurnalnya sudah terisi dan bertautan langsung ke formulirnya. Admin dan kepala sekolah melihat
 jurnal semua guru, menyaringnya per guru, kelas, dan bulan, lalu mengekspornya ke Excel, tetapi tidak mengubahnya.
+Di atas daftarnya ada rekap keterisian per guru: pertemuan terjadwal pada hari efektif bulan itu sampai hari ini, yang sudah berjurnal, dan persentasenya.
 
 ## Hari libur
 

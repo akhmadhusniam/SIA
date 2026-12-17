@@ -35,6 +35,21 @@
         <button class="lunak">Tampilkan</button>
         <button class="lunak" name="ekspor" value="1">Ekspor Excel</button>
     </form>
+    @if ($rekap->isNotEmpty())
+        <div class="kartu"><h2>Keterisian jurnal {{ $awal->translatedFormat('F Y') }}</h2>
+            <p class="redup">Pertemuan terjadwal pada hari efektif sampai hari ini, menurut jadwal dan guru mapel saat ini.</p>
+            <div class="gulir"><table>
+                <thead><tr><th>Guru</th><th class="angka">Pertemuan</th><th class="angka">Berjurnal</th><th class="angka">Keterisian</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($rekap as ['guru' => $g, 'wajib' => $wajib, 'terisi' => $terisi])
+                    <tr><td>{{ $g->nama }}</td><td class="angka">{{ $wajib }}</td><td class="angka">{{ $terisi }}</td>
+                        <td class="angka"><span class="lencana {{ $terisi === $wajib ? 'ok' : 'awas' }}">{{ floor($terisi / $wajib * 100) }}%</span></td>
+                        <td><a href="{{ route('jurnal.index', ['bulan' => $awal->format('Y-m'), 'guru_id' => $g->id]) }}">Lihat jurnal</a></td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+        </div>
+    @endif
     <div class="kartu"><h2>{{ $awal->translatedFormat('F Y') }}</h2>
         <div class="gulir"><table>
             <thead><tr><th>Tanggal</th><th>Kelas</th><th>Mata pelajaran</th>@if ($semua)<th>Guru</th>@endif<th>Materi</th><th>Catatan</th>@unless ($semua)<th></th>@endunless</tr></thead>

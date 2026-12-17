@@ -14,6 +14,9 @@
             @method('put')
             <input type="hidden" name="tanggal" value="{{ $tanggal }}">
             <h2>{{ $kelas->nama }}, {{ \Illuminate\Support\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }}</h2>
+            @if ($libur)
+                <p class="pesan">Hari libur: {{ $libur->keterangan }}. Absensi tidak perlu diisi.</p>
+            @endif
             @if ($kelas->siswa->every(fn ($s) => $s->absensi->isEmpty()))
                 <p class="redup">Absensi tanggal ini belum dicatat.{{ $boleh ? ' Semua siswa ditandai hadir; ubah yang tidak hadir lalu simpan.' : '' }}</p>
             @endif

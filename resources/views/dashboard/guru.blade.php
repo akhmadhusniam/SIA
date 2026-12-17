@@ -10,7 +10,7 @@
             <tbody>
             @forelse ($kelas as $k)
                 <tr><td>{{ $k->nama }}</td><td>{{ $k->siswa_count }}</td><td>{{ $k->wali_guru_id === auth()->user()->guru->id ? 'Wali kelas' : 'Guru mapel' }}</td>
-                    <td>@if ($k->sudah_absen)<span class="lencana ok">Sudah diisi</span>@else<span class="lencana awas">Belum diisi</span>@endif</td>
+                    <td>@if ($k->sudah_absen)<span class="lencana ok">Sudah diisi</span>@elseif ($libur || today()->isSunday())<span class="lencana">Libur</span>@else<span class="lencana awas">Belum diisi</span>@endif</td>
                     <td><a href="{{ route('absensi.index', ['kelas_id' => $k->id]) }}">Isi absensi</a></td></tr>
             @empty
                 <tr><td colspan="5">Anda belum ditugaskan di kelas mana pun. Hubungi tata usaha.</td></tr>

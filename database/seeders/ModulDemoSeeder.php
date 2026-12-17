@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\Role;
 use App\Models\AbsensiGuru;
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Models\Inventaris;
 use App\Models\Jadwal;
 use App\Models\Kelas;
@@ -21,7 +22,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
-/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, dan PPDB. Modul yang sudah berisi dilewati, jadi aman diulang. */
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, dan hari libur. Modul yang sudah berisi dilewati, jadi aman diulang. */
 class ModulDemoSeeder extends Seeder
 {
     private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
@@ -38,6 +39,7 @@ class ModulDemoSeeder extends Seeder
             Penerimaan::exists() || Pengeluaran::exists() || PindahKas::exists() || $this->kas($admin);
             Pendaftar::exists() || $this->ppdb($tahun);
             Kokurikuler::exists() || $this->kokurikuler($tahun);
+            HariLibur::exists() || $this->hariLibur($tahun);
         });
     }
 
@@ -187,6 +189,14 @@ class ModulDemoSeeder extends Seeder
                 'asal_sekolah' => fake()->randomElement(['TK Pertiwi', 'TK Harapan Bunda', 'RA Al-Hidayah', null]),
                 'status' => $status,
             ]);
+        }
+    }
+
+    private function hariLibur(TahunAjaran $tahun): void
+    {
+        $y = $tahun->tahun_mulai;
+        foreach ([["$y-08-17", "$y-08-17", 'Hari Kemerdekaan RI'], ["$y-12-21", ($y + 1).'-01-02', 'Libur semester 1'], [($y + 1).'-06-22', ($y + 1).'-07-11', 'Libur kenaikan kelas']] as [$mulai, $selesai, $keterangan]) {
+            HariLibur::create(compact('mulai', 'selesai', 'keterangan'));
         }
     }
 }

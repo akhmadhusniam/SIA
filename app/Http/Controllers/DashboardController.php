@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\Absensi;
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Models\Jadwal;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
@@ -26,19 +27,20 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $tahun = TahunAjaran::aktif();
+        $libur = HariLibur::pada(today()->toDateString());
 
         return (match ($user->role) {
-            Role::Admin, Role::Kepsek => $this->sekolah($tahun),
+            Role::Admin, Role::Kepsek => $this->sekolah($tahun, $libur),
             Role::Guru => $this->guru($user, $tahun),
             Role::Siswa => $this->siswa($user->siswa, $tahun),
-        })->with('pengumuman', Pengumuman::latest()->latest('id')->limit(Pengumuman::DI_BERANDA)->get());
+        })->with('libur', $libur)->with('pengumuman', Pengumuman::latest()->latest('id')->limit(Pengumuman::DI_BERANDA)->get());
     }
 
-    private function sekolah(?TahunAjaran $tahun): View
+    private function sekolah(?TahunAjaran $tahun, ?HariLibur $libur): View
     {
         $hari = today()->toDateString();
-        // Hanya pada hari yang ada di jadwal (Senin-Sabtu); hari libur nasional tidak diketahui sistem.
-        $hariSekolah = $tahun && isset(Jadwal::HARI[today()->dayOfWeekIso]);
+        // Absensi hanya ditagih pada hari yang ada di jadwal (Senin-Sabtu) dan bukan hari libur yang dicatat.
+        $hariSekolah = $tahun && ! $libur && isset(Jadwal::HARI[today()->dayOfWeekIso]);
 
         return view('dashboard.sekolah', [
             'kelasBelumAbsen' => $hariSekolah ? Kelas::where('tahun_ajaran_id', $tahun->id)

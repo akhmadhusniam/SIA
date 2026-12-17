@@ -168,6 +168,24 @@ CREATE TABLE `guru` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `hari_libur`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `hari_libur` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `mulai` date NOT NULL,
+  `selesai` date NOT NULL,
+  `keterangan` varchar(150) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hari_libur_mulai_selesai_index` (`mulai`,`selesai`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `inventaris`
 --
 
@@ -369,7 +387,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -814,6 +832,15 @@ INSERT INTO `guru` VALUES (1,3,'1002','Warji Siregar, S.Pd.','L','081659099989',
 /*!40000 ALTER TABLE `guru` ENABLE KEYS */;
 
 --
+-- Dumping data for table `hari_libur`
+--
+-- ORDER BY:  `id`
+
+/*!40000 ALTER TABLE `hari_libur` DISABLE KEYS */;
+INSERT INTO `hari_libur` VALUES (1,'2026-08-17','2026-08-17','Hari Kemerdekaan RI','2026-12-17 05:10:53','2026-12-17 05:10:53'),(2,'2026-12-21','2027-01-02','Libur semester 1','2026-12-17 05:10:53','2026-12-17 05:10:53'),(3,'2027-06-22','2027-07-11','Libur kenaikan kelas','2026-12-17 05:10:53','2026-12-17 05:10:53');
+/*!40000 ALTER TABLE `hari_libur` ENABLE KEYS */;
+
+--
 -- Dumping data for table `inventaris`
 --
 -- ORDER BY:  `id`
@@ -882,7 +909,7 @@ INSERT INTO `mapel` VALUES (1,'PAI','Pendidikan Agama dan Budi Pekerti',70,1,'20
 -- ORDER BY:  `id`
 
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2),(15,'2026_12_18_000003_add_jenis_ke_surat',3),(16,'2026_12_18_000004_create_kokurikuler_tables',4),(17,'2026_12_18_000005_add_agama_dan_orang_tua_ke_siswa',5),(18,'2026_12_18_000006_add_agama_dan_orang_tua_ke_pendaftar',6),(19,'2026_12_18_000007_add_pekerjaan_orang_tua_ke_siswa',7),(20,'2026_12_18_000008_add_pekerjaan_orang_tua_ke_pendaftar',8);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_16_000001_create_data_master_tables',1),(5,'2026_12_16_000002_create_akademik_tables',1),(6,'2026_12_16_000003_create_keuangan_tables',1),(7,'2026_12_16_000004_create_surat_table',1),(8,'2026_12_17_000001_add_pengaturan_rapor_terbit_dan_berkas_surat',1),(9,'2026_12_17_000002_create_modul_lanjutan_tables',1),(10,'2026_12_17_000003_add_berkas_ppdb_dan_penerimaan',1),(11,'2026_12_17_000004_pisahkan_kas_tunai_dan_bank',1),(12,'2026_12_17_000005_add_pindah_antar_rekening',1),(13,'2026_12_18_000001_create_pengumuman_table',1),(14,'2026_12_18_000002_add_ekskul_dan_kenaikan_ke_catatan_rapor',2),(15,'2026_12_18_000003_add_jenis_ke_surat',3),(16,'2026_12_18_000004_create_kokurikuler_tables',4),(17,'2026_12_18_000005_add_agama_dan_orang_tua_ke_siswa',5),(18,'2026_12_18_000006_add_agama_dan_orang_tua_ke_pendaftar',6),(19,'2026_12_18_000007_add_pekerjaan_orang_tua_ke_siswa',7),(20,'2026_12_18_000008_add_pekerjaan_orang_tua_ke_pendaftar',8),(21,'2026_12_19_000001_create_hari_libur_table',9);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 
 --

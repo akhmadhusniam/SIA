@@ -10,6 +10,9 @@
         @method('put')
         <input type="hidden" name="tanggal" value="{{ $tanggal }}">
         <h2>{{ \Illuminate\Support\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }}</h2>
+        @if ($libur)
+            <p class="pesan">Hari libur: {{ $libur->keterangan }}. Absensi tidak perlu diisi.</p>
+        @endif
         @if ($guru->every(fn ($g) => $g->absensi->isEmpty()))
             <p class="redup">Absensi tanggal ini belum dicatat.{{ $admin ? ' Semua guru ditandai hadir; ubah yang tidak hadir lalu simpan.' : '' }}</p>
         @endif

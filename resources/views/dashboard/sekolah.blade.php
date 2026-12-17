@@ -25,7 +25,7 @@
                 @endif
             </ul>
         </section>
-    @elseif ($tahun)
+    @elseif ($tahun && ! $libur)
         <section class="kartu perhatian beres"><p><x-ikon nama="beres" /> Tidak ada yang perlu ditindaklanjuti hari ini.</p></section>
     @endif
 

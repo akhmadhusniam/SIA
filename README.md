@@ -14,7 +14,7 @@ Tes: `php artisan test` (memakai database `sia_test`, yang dikosongkan setiap ka
 
 ### Memasang lewat `database/sia.sql`
 
-Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, pendaftar PPDB, kokurikuler, dan pengumuman):
+Pengganti langkah 4, jika ingin langsung memakai data contoh (150 siswa beserta absensi, nilai, tagihan, jadwal, buku kas, inventaris, pendaftar PPDB, kokurikuler, pengumuman, dan hari libur):
 
 1. Di phpMyAdmin, buka tab Import, pilih `database/sia.sql`, lalu jalankan. Atau di Command Prompt, dari folder proyek:
 
@@ -63,6 +63,12 @@ Tagihan > Cetak surat tunggakan membuat satu surat per siswa untuk tagihan yang 
 Surat ini tidak dicatat di agenda surat keluar dan tidak bernomor.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.
+
+## Hari libur
+
+Admin mencatat libur nasional, libur semester, dan libur sekolah lain di Akademik > Hari Libur, sebagai rentang tanggal. Pada hari libur, Beranda tidak
+mengingatkan absensi siswa dan guru yang belum diisi, dan halaman absensi memberi tahu bahwa tanggal itu libur. Absensi tetap bisa diisi jika perlu.
+Hari Minggu tidak perlu dicatat: Beranda memang tidak mengingatkan absensi pada hari Minggu.
 
 ## Buku induk
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
+use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\ImporSiswaController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\JadwalController;
@@ -67,6 +68,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::post('kelas/{kelas}/lulus', [KelasController::class, 'luluskan'])->name('kelas.lulus');
 
         Route::resource('pengumuman', PengumumanController::class)->except('create', 'show');
+        Route::resource('hari-libur', HariLiburController::class)->only('index', 'store', 'destroy');
 
         Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
         Route::put('pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');

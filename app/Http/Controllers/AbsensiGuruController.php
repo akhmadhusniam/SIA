@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AbsensiGuru;
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Support\Excel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class AbsensiGuruController extends Controller
 
         return view('absensi-guru.index', [
             'tanggal' => $tanggal,
+            'libur' => HariLibur::pada($tanggal),
             'guru' => Guru::where('aktif', true)->with(['absensi' => fn ($q) => $q->where('tanggal', $tanggal)])->orderBy('nama')->get(),
         ]);
     }

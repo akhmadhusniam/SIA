@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Absensi;
 use App\Models\CatatanRapor;
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Nilai;
@@ -454,5 +455,28 @@ class SimsTest extends TestCase
 
         $this->travelTo('2026-10-18 08:00'); // Minggu: absensi tidak ditagih
         $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('belum mengisi absensi')->assertDontSee('guru belum dicatat');
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertDontSee('Belum diisi');
+    }
+
+    public function test_hari_libur_menghentikan_pengingat_absensi(): void
+    {
+        $this->actingAs($this->wali->user)->get(route('hari-libur.index'))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertSee('1 kelas belum mengisi absensi');
+
+        $this->post(route('hari-libur.store'), ['mulai' => '2026-10-16', 'selesai' => '2026-10-15', 'keterangan' => 'Terbalik'])->assertSessionHasErrors('selesai');
+        $this->post(route('hari-libur.store'), ['mulai' => '2026-10-14', 'selesai' => '2026-10-16', 'keterangan' => 'Libur <b>daerah</b>'])->assertSessionHasNoErrors();
+        $libur = HariLibur::sole();
+        $this->get(route('hari-libur.index'))->assertSee('14 Okt 2026 s.d. 16 Okt 2026')->assertSee('Libur &lt;b&gt;daerah', false);
+
+        $this->get(route('dashboard'))->assertSee('Libur: Libur &lt;b&gt;daerah', false)
+            ->assertDontSee('belum mengisi absensi')->assertDontSee('guru belum dicatat')->assertDontSee('Tidak ada yang perlu');
+        $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id]))->assertSee('Absensi tidak perlu diisi');
+        $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id, 'tanggal' => '2026-10-13']))->assertDontSee('Absensi tidak perlu diisi');
+        $this->get(route('absensi-guru.index'))->assertSee('Absensi tidak perlu diisi');
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertSee('>Libur</span>', false)->assertDontSee('Belum diisi');
+
+        $this->actingAs($this->admin)->delete(route('hari-libur.destroy', $libur));
+        $this->assertModelMissing($libur);
+        $this->get(route('dashboard'))->assertSee('1 kelas belum mengisi absensi');
     }
 }

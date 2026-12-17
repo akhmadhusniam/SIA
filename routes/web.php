@@ -104,6 +104,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::post('siswa/{siswa}/keterangan', [SuratController::class, 'simpanKeterangan']);
         Route::get('siswa/{siswa}/pindah', [SuratController::class, 'pindah'])->name('surat.pindah');
         Route::post('siswa/{siswa}/pindah', [SuratController::class, 'simpanPindah']);
+        Route::get('siswa/{siswa}/pindah-masuk', [SuratController::class, 'pindahMasuk'])->name('surat.pindah-masuk');
+        Route::post('siswa/{siswa}/pindah-masuk', [SuratController::class, 'simpanPindahMasuk']);
     });
 
     Route::middleware('role:admin,kepsek')->group(function () {

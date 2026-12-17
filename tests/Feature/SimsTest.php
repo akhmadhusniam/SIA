@@ -101,7 +101,7 @@ class SimsTest extends TestCase
             'admin' => [
                 route('siswa.create'), route('siswa.edit', $this->siswa), route('guru.create'), route('guru.edit', $this->wali),
                 route('mapel.index'), route('mapel.edit', $this->mapel), route('tahun-ajaran.index'), route('akun.index'),
-                route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa), route('surat.pindah', $this->siswa),
+                route('surat.create', ['arah' => 'masuk']), route('surat.create', ['arah' => 'keluar']), route('surat.edit', $surat), route('surat.keterangan', $this->siswa), route('surat.pindah', $this->siswa), route('surat.pindah-masuk', $this->siswa),
                 route('pengumuman.index'), route('pengumuman.edit', $pengumuman),
             ],
             'admin kepsek' => [
@@ -381,6 +381,25 @@ class SimsTest extends TestCase
         $this->assertMatchesRegularExpression('/Sakit \(hari\)<\/td>\s*<td class="angka">2<\/td>\s*<td class="angka">0<\/td>/', $isi);
         $this->assertMatchesRegularExpression('/Tanpa keterangan \(hari\)<\/td>\s*<td class="angka">0<\/td>\s*<td class="angka">1<\/td>/', $isi);
         $this->assertStringContainsString('Pindah ke SD Negeri 2 Kota Baru dengan alasan ikut orang tua', $isi);
+    }
+
+    public function test_surat_pindah_masuk_mencantumkan_sekolah_asal_dan_kelas(): void
+    {
+        $url = route('surat.pindah-masuk', $this->siswa);
+        $this->actingAs($this->kepsek)->post($url, ['sekolah_asal' => 'SD Lama'])->assertForbidden();
+        $this->actingAs($this->admin)->get($url)->assertOk()->assertSee('<strong>1A</strong>', false);
+        $this->post($url, ['sekolah_asal' => ''])->assertSessionHasErrors('sekolah_asal');
+        $this->post($url, ['sekolah_asal' => 'SD Negeri 1 Kota Lama', 'nomor_surat_asal' => '421/07/SD'])->assertRedirect();
+        $surat = Surat::sole();
+        $this->assertSame(['masuk', 'keluar', 'SD Negeri 1 Kota Lama', '001/'.config('sekolah.kode').'/X/2026'], [$surat->jenis, $surat->arah, $surat->pihak, $surat->nomor_surat]);
+
+        $this->get(route('surat.cetak', $surat))->assertSee('SURAT KETERANGAN PINDAH MASUK')
+            ->assertSee('siswa pindahan dari <strong>SD Negeri 1 Kota Lama</strong>', false)->assertSee('kelas 1A, tahun ajaran 2026/2027')
+            ->assertSee('nomor 421/07/SD')->assertDontSee('tidak lagi tercatat');
+        $this->get(route('siswa.induk', $this->siswa))->assertSee('Pindahan dari')->assertSee('SD Negeri 1 Kota Lama');
+        $this->post($url, ['sekolah_asal' => 'SD Lain'])->assertSessionHas('gagal');
+        $this->assertSame(1, Surat::count());
+        $this->assertSame('aktif', $this->siswa->fresh()->status);
     }
 
     public function test_surat_pindah_bernomor_dan_menonaktifkan_siswa(): void

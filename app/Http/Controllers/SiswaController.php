@@ -72,6 +72,7 @@ class SiswaController extends Controller
             'catatan' => CatatanRapor::where('siswa_id', $siswa->id)->get()->keyBy(fn ($c) => "{$c->tahun_ajaran_id}-{$c->semester}"),
             'pendaftar' => Pendaftar::where('siswa_id', $siswa->id)->first(),
             'pindah' => Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'pindah'])->latest('tanggal')->latest('id')->first(),
+            'masuk' => Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'masuk'])->first(),
         ]);
     }
 

@@ -147,6 +147,35 @@ class SuratController extends Controller
         return redirect()->route('surat.cetak', $surat);
     }
 
+    public function pindahMasuk(Siswa $siswa): View
+    {
+        $tahun = TahunAjaran::aktif();
+
+        return view('surat.pindah-masuk', ['siswa' => $siswa, 'kelas' => $tahun ? $siswa->kelasPada($tahun) : null]);
+    }
+
+    public function simpanPindahMasuk(Request $request, Siswa $siswa): RedirectResponse
+    {
+        if ($siswa->status !== 'aktif') {
+            return back()->with('gagal', 'Surat pindah masuk hanya untuk siswa berstatus aktif.');
+        }
+        if (Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'masuk'])->exists()) {
+            return back()->with('gagal', 'Siswa ini sudah punya surat pindah masuk. Cetak ulang dari menu Surat.');
+        }
+        $data = $request->validate(['sekolah_asal' => 'required|string|max:255', 'nomor_surat_asal' => 'nullable|string|max:100']);
+        $surat = Surat::catat([
+            'arah' => 'keluar',
+            'tanggal' => today()->toDateString(),
+            'pihak' => $data['sekolah_asal'],
+            'perihal' => "Surat keterangan pindah masuk a.n. {$siswa->nama}",
+            'keperluan' => $data['nomor_surat_asal'] ?? null, // untuk surat pindah masuk: nomor surat pindah dari sekolah asal
+            'siswa_id' => $siswa->id,
+            'jenis' => 'masuk',
+        ]);
+
+        return redirect()->route('surat.cetak', $surat);
+    }
+
     public function cetak(Surat $surat): View
     {
         abort_unless($surat->siswa_id, 404);

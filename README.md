@@ -74,6 +74,9 @@ keluar (lulus atau pindah). Bisa dibuka admin dan kepala sekolah, lalu dicetak. 
 Siswa > Surat pindah membuat surat keterangan pindah sekolah bernomor, tercatat di agenda surat keluar. Jika dicentang, status siswa sekaligus
 menjadi Pindah dan akunnya nonaktif. Surat yang sudah dibuat dicetak ulang dari menu Surat.
 
+Siswa pindahan dari sekolah lain: tambahkan siswanya, masukkan ke kelas, lalu Siswa > Surat pindah masuk. Surat menyebut sekolah asal dan kelasnya,
+dan sekolah asal tercantum di buku induk.
+
 ## Buku kas
 
 Saldo dihitung per sumber dana dan per tempat (kas tunai, Rekening BOS, Rekening Komite) dari pembayaran siswa, pengeluaran, dan penerimaan lain. Saat mulai

@@ -1,6 +1,7 @@
-@php($pindah = $surat->jenis === 'pindah')
-<x-cetak :title="$pindah ? 'Surat Keterangan Pindah' : 'Surat Keterangan'">
-    <h2>SURAT KETERANGAN{{ $pindah ? ' PINDAH SEKOLAH' : '' }}<br><small>Nomor: {{ $surat->nomor_surat }}</small></h2>
+@php($judul = ['pindah' => 'Surat Keterangan Pindah Sekolah', 'masuk' => 'Surat Keterangan Pindah Masuk'][$surat->jenis] ?? 'Surat Keterangan')
+@php($pindah = in_array($surat->jenis, ['pindah', 'masuk'], true))
+<x-cetak :title="$judul">
+    <h2>{{ Str::upper($judul) }}<br><small>Nomor: {{ $surat->nomor_surat }}</small></h2>
     <p>Yang bertanda tangan di bawah ini, Kepala {{ config('sekolah.nama') }}, menerangkan bahwa:</p>
     <table class="identitas">
         <tr><td>Nama</td><td>: {{ $surat->siswa->nama }}</td></tr>
@@ -13,7 +14,11 @@
         <tr><td>Alamat</td><td>: {{ $surat->siswa->alamat }}</td></tr>
         <tr><td>Nama orang tua/wali</td><td>: {{ $surat->siswa->nama_wali }}</td></tr>
     </table>
-    @if ($pindah)
+    @if ($surat->jenis === 'masuk')
+        <p>telah diterima sebagai siswa pindahan dari <strong>{{ $surat->pihak }}</strong> di {{ config('sekolah.nama') }}{{ $kelas ? ", kelas {$kelas->nama}, tahun ajaran {$tahun->nama}" : '' }},
+            terhitung sejak {{ $surat->tanggal->translatedFormat('d F Y') }}{{ $surat->keperluan ? ", berdasarkan surat pindah dari sekolah asal nomor {$surat->keperluan}" : '' }}.</p>
+        <p>Surat keterangan ini dibuat agar dapat dipergunakan sebagaimana mestinya.</p>
+    @elseif ($pindah)
         <p>adalah benar siswa {{ config('sekolah.nama') }}{{ $kelas ? ", tahun ajaran {$tahun->nama}" : '' }}, yang atas permintaan orang tua/wali pindah ke
             <strong>{{ $surat->pihak }}</strong> dengan alasan {{ $surat->keperluan }}.</p>
         <p>Sejak tanggal surat ini, yang bersangkutan tidak lagi tercatat sebagai siswa {{ config('sekolah.nama') }}.

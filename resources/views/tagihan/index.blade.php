@@ -13,7 +13,7 @@
             <thead><tr><th>Siswa</th><th>Tagihan</th><th>Jatuh tempo</th><th class="angka">Nominal</th><th class="angka">Sisa</th><th>Status</th><th></th></tr></thead>
             <tbody>
             @forelse ($tagihan as $t)
-                <tr><td>{{ $t->siswa->nama }}<br><small class="redup">{{ $t->siswa->nis }}</small></td><td>{{ $t->jenis }} {{ $t->periode }}</td><td>{{ $t->jatuh_tempo->translatedFormat('d M Y') }}</td>
+                <tr><td><a href="{{ route('siswa.show', $t->siswa) }}">{{ $t->siswa->nama }}</a><br><small class="redup">{{ $t->siswa->nis }}</small></td><td>{{ $t->jenis }} {{ $t->periode }}</td><td>{{ $t->jatuh_tempo->translatedFormat('d M Y') }}</td>
                     <td class="angka">@rupiah($t->nominal)</td><td class="angka">@rupiah($t->sisa)</td>
                     <td>
                         @if ($t->sisa <= 0)

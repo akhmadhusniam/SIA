@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class Tagihan extends Model
 {
@@ -71,6 +72,19 @@ class Tagihan extends Model
     }
 
     /** Pengingat ke wali lewat WhatsApp; butuh relasi siswa dan kolom terbayar. */
+    /**
+     * Satu pesan pengingat untuk semua tagihan belum lunas milik satu siswa, supaya wali tidak menerima pesan terpisah per tagihan.
+     * $tagihan harus memuat sisa (scope denganTerbayar) dan semuanya milik $siswa.
+     */
+    public static function tautanWhatsappGabungan(Siswa $siswa, Collection $tagihan): ?string
+    {
+        $baris = $tagihan->map(fn (self $t) => "- {$t->jenis} ".Carbon::createFromFormat('!Y-m', $t->periode)->translatedFormat('F Y')
+            .': Rp '.number_format($t->sisa, 0, ',', '.').' (jatuh tempo '.$t->jatuh_tempo->translatedFormat('d F Y').')');
+
+        return $siswa->tautanWhatsapp("Yth. Bapak/Ibu {$siswa->nama_wali},\n\nKami mengingatkan bahwa tagihan atas nama {$siswa->nama} berikut belum lunas:\n"
+            .$baris->join("\n")."\nTotal Rp ".number_format($tagihan->sum('sisa'), 0, ',', '.').".\n\nMohon abaikan pesan ini jika sudah membayar.");
+    }
+
     public function tautanWhatsapp(): ?string
     {
         return $this->siswa->tautanWhatsapp("Yth. Bapak/Ibu {$this->siswa->nama_wali},\n\nKami mengingatkan bahwa tagihan {$this->jenis} bulan "

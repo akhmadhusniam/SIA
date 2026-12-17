@@ -66,6 +66,10 @@
                 </tbody>
                 <tfoot><tr><th colspan="2">Total</th><th class="angka">@rupiah($tagihan->sum('sisa'))</th><th colspan="2"></th></tr></tfoot>
             </table></div>
+            @if ($admin && $tagihan->count() > 1 && ($wa = \App\Models\Tagihan::tautanWhatsappGabungan($siswa, $tagihan)))
+                <p><a class="tombol lunak" href="{{ $wa }}" target="_blank" rel="noopener">Ingatkan semua tagihan via WA</a>
+                    <small class="redup">Satu pesan berisi {{ $tagihan->count() }} tagihan dan totalnya.</small></p>
+            @endif
         @endif
     </section>
 

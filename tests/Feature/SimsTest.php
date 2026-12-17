@@ -717,4 +717,19 @@ class SimsTest extends TestCase
             ->assertSee('https://wa.me/6281234567890?text=', false)->assertSee(rawurlencode('sebanyak 3 hari dalam 30 hari terakhir, terakhir pada Rabu, 14 Oktober 2026'), false);
         $this->actingAs($this->guruLain->user)->get(route('dashboard'))->assertDontSee('Siswa perwalian yang sering alpa');
     }
+
+    public function test_satu_pengingat_wa_untuk_semua_tagihan_siswa(): void
+    {
+        $this->siswa->update(['nama_wali' => 'Bu Sari', 'telepon_wali' => '081234567890']);
+        $this->bayar($this->buatTagihan(100000), 40000);
+        $this->actingAs($this->admin)->get(route('siswa.show', $this->siswa))->assertDontSee('Ingatkan semua tagihan via WA');
+
+        Tagihan::create(['siswa_id' => $this->siswa->id, 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 75000, 'jatuh_tempo' => '2026-10-20']);
+        $pesan = "tagihan atas nama {$this->siswa->nama} berikut belum lunas:\n- SPP September 2026: Rp 60.000 (jatuh tempo 10 September 2026)\n"
+            ."- SPP Oktober 2026: Rp 75.000 (jatuh tempo 20 Oktober 2026)\nTotal Rp 135.000.";
+        $this->get(route('siswa.show', $this->siswa))->assertSee('Ingatkan semua tagihan via WA')->assertSee('Satu pesan berisi 2 tagihan')
+            ->assertSee(rawurlencode($pesan), false);
+        $this->get(route('tagihan.index'))->assertSee(route('siswa.show', $this->siswa));
+        $this->actingAs($this->kepsek)->get(route('siswa.show', $this->siswa))->assertDontSee('Ingatkan semua tagihan via WA');
+    }
 }

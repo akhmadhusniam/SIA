@@ -4,7 +4,7 @@
         <div class="pesan gagal">Belum ada tahun ajaran aktif. Aktifkan dulu di menu Tahun Ajaran.</div>
     @endunless
 
-    @if ($kelasBelumAbsen->isNotEmpty() || $guruBelumAbsen || $seringAlpa->isNotEmpty() || $siswaMenunggak || $pendaftarBaru)
+    @if ($kelasBelumAbsen->isNotEmpty() || $guruBelumAbsen || $seringAlpa->isNotEmpty() || $izinMenunggu->isNotEmpty() || $siswaMenunggak || $pendaftarBaru)
         <section class="kartu perhatian"><h2>Perlu perhatian</h2>
             <ul>
                 @if ($kelasBelumAbsen->isNotEmpty())
@@ -23,6 +23,13 @@
                             <a href="{{ route('siswa.show', $s) }}">{{ $s->nama }}</a> ({{ $s->kelas->first()?->nama }}, {{ $s->alpa }}x){{ $loop->last ? '' : ',' }}
                         @endforeach
                         {{ $seringAlpa->count() > 10 ? 'dan '.($seringAlpa->count() - 10).' lainnya' : '' }}
+                    </span></li>
+                @endif
+                @if ($izinMenunggu->isNotEmpty())
+                    <li><x-ikon nama="peringatan" /><span>{{ $izinMenunggu->flatten()->count() }} pengajuan izin dari orang tua menunggu keputusan:
+                        @foreach ($izinMenunggu as $daftar)
+                            <a href="{{ route('absensi.index', ['kelas_id' => $daftar->first()->id]) }}">{{ $daftar->first()->nama }}</a> ({{ $daftar->count() }}){{ $loop->last ? '' : ',' }}
+                        @endforeach
                     </span></li>
                 @endif
                 @if ($siswaMenunggak)

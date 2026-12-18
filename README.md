@@ -72,7 +72,7 @@ melihat siswa perwaliannya beserta tombol "Hubungi wali via WA". Batasnya diatur
 
 Orang tua mengajukan izin atau sakit dari Beranda akun siswa: jenis, rentang tanggal (paling lama 7 hari ke belakang dan 14 hari per pengajuan), dan alasan.
 Pengajuan yang belum diputuskan bisa dibatalkan orang tua. Wali kelas melihatnya di Beranda, lalu menyetujui atau menolaknya, dengan catatan opsional,
-di halaman Absensi kelas itu; admin juga bisa. Jika disetujui, absensi Alpa pada rentang itu berubah menjadi Sakit/Izin, dan tanggal yang belum diabsen
+di halaman Absensi kelas itu; admin juga bisa, dan pengajuan yang menunggu tampil di "Perlu perhatian" Beranda admin dan kepala sekolah. Jika disetujui, absensi Alpa pada rentang itu berubah menjadi Sakit/Izin, dan tanggal yang belum diabsen
 langsung terisi Sakit/Izin di formulir absensi sampai guru menyimpannya. Absensi Hadir tidak diubah. Batasnya diatur di `Izin::MUNDUR` dan `Izin::LAMA`.
 
 Pengumuman ditulis admin di menu Pengumuman. Lima yang terbaru tampil di Beranda semua pengguna.

@@ -52,6 +52,9 @@ class DashboardController extends Controller
                 ->orderBy('nama')->get(['id', 'nama']) : collect(),
             'guruBelumAbsen' => $hariSekolah ? Guru::where('aktif', true)->whereDoesntHave('absensi', fn ($q) => $q->where('tanggal', $hari))->count() : 0,
             'seringAlpa' => Siswa::seringAlpa()->get(),
+            // Biasanya diputuskan wali kelas; ditampilkan juga di sini supaya tidak menggantung saat wali kelas berhalangan.
+            'izinMenunggu' => $tahun ? Izin::where('status', 'menunggu')->with(['siswa.kelas' => fn ($q) => $q->where('kelas.tahun_ajaran_id', $tahun->id)])->get()
+                ->map(fn (Izin $i) => $i->siswa->kelas->first())->filter()->groupBy('id')->sortBy(fn ($k) => $k->first()->nama) : collect(),
             'siswaMenunggak' => Tagihan::belumLunas()->where('jatuh_tempo', '<', $hari)->distinct()->count('siswa_id'),
             'pendaftarBaru' => Pendaftar::where('status', 'baru')->toBase()->selectRaw('tahun_ajaran_id, count(*) as n')
                 ->groupBy('tahun_ajaran_id')->orderByDesc('tahun_ajaran_id')->first(),

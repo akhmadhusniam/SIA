@@ -818,6 +818,8 @@ class SimsTest extends TestCase
         $this->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertForbidden();
         $this->actingAs($this->kepsek)->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertForbidden();
 
+        $this->actingAs($this->admin)->get(route('dashboard'))->assertSee('1 pengajuan izin dari orang tua menunggu keputusan')
+            ->assertViewHas('izinMenunggu', fn ($k) => $k->keys()->all() === [$this->kelas->id]);
         $this->actingAs($this->wali->user)->get(route('dashboard'))->assertViewHas('izinMenunggu', fn ($i) => $i->modelKeys() === [$izin->id])->assertSee('Acara keluarga');
         $this->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertSessionHas('sukses');
         $this->put(route('izin.putus', $izin), ['status' => 'ditolak'])->assertSessionHas('gagal');
@@ -827,6 +829,7 @@ class SimsTest extends TestCase
         $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id, 'tanggal' => '2026-10-15']))->assertSee('Izin disetujui, dari orang tua')
             ->assertSee('value="I" checked', false)->assertSee('value="Acara keluarga"', false);
         $this->get(route('dashboard'))->assertViewHas('izinMenunggu', fn ($i) => $i->isEmpty());
+        $this->actingAs($this->kepsek)->get(route('dashboard'))->assertViewHas('izinMenunggu', fn ($k) => $k->isEmpty());
 
         $this->actingAs($this->siswa->user);
         $ajukan(['jenis' => 'S', 'mulai' => '2026-10-19', 'selesai' => '2026-10-19', 'alasan' => 'Demam']);

@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Absensi;
 use App\Models\Guru;
 use App\Models\HariLibur;
+use App\Models\Izin;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
@@ -77,6 +78,9 @@ class DashboardController extends Controller
             'jadwalHariIni' => Jadwal::with('pengajaran.mapel', 'pengajaran.kelas')->where('hari', today()->dayOfWeekIso)
                 ->whereRelation('pengajaran', 'guru_id', $user->guru->id)->whereRelation('pengajaran.kelas.tahunAjaran', 'aktif', true)->orderBy('mulai')->get(),
             'seringAlpa' => Siswa::seringAlpa()->whereRelation('kelas', 'wali_guru_id', $user->guru->id)->get(),
+            'izinMenunggu' => ($perwalian = Kelas::where('wali_guru_id', $user->guru->id)->whereRelation('tahunAjaran', 'aktif', true)->pluck('id'))->isEmpty() ? collect()
+                : Izin::where('status', 'menunggu')->whereHas('siswa.kelas', fn ($q) => $q->whereIn('kelas.id', $perwalian))
+                    ->with(['siswa.kelas' => fn ($q) => $q->whereIn('kelas.id', $perwalian)])->orderBy('mulai')->get(),
             'jurnalHariIni' => JurnalMengajar::where('guru_id', $user->guru->id)->where('tanggal', today()->toDateString())->pluck('pengajaran_id'),
             'pengajaran' => Pengajaran::with('kelas', 'mapel')->where('guru_id', $user->guru->id)
                 ->whereRelation('kelas.tahunAjaran', 'aktif', true)->get()->sortBy(['kelas.nama', 'mapel.urutan']),
@@ -92,6 +96,8 @@ class DashboardController extends Controller
             'jadwalHariIni' => $kelasAktif ? Jadwal::with('pengajaran.mapel', 'pengajaran.guru')->where('hari', today()->dayOfWeekIso)
                 ->whereRelation('pengajaran', 'kelas_id', $kelasAktif->id)->orderBy('mulai')->get() : collect(),
             'tahun' => $tahun,
+            'bisaIzin' => (bool) $kelasAktif,
+            'izin' => $siswa->izin()->with('pemutus')->latest()->limit(10)->get(),
             'kelas' => $siswa->kelas()->with('tahunAjaran', 'wali')->orderByDesc('kelas.tahun_ajaran_id')->get(),
             'absensi' => $tahun
                 ? $siswa->absensi()->whereBetween('tanggal', [$tahun->rentang(1)[0], $tahun->rentang(2)[1]])->orderByDesc('tanggal')->get()

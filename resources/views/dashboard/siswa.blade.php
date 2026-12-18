@@ -35,6 +35,38 @@
         <p class="redup">NIS {{ $siswa->nis }}{{ $kelas->first()?->tahunAjaran->aktif ? ' · Kelas '.$kelas->first()->nama.', wali kelas '.($kelas->first()->wali?->nama ?? '-') : '' }}</p>
     </section>
     @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal hari ini', 'guru' => false])
+    <section class="kartu"><h2>Izin dan sakit</h2>
+        @if ($bisaIzin)
+            <form method="post" action="{{ route('izin.store') }}">
+                @csrf
+                <p class="redup">Kabari wali kelas jika ananda tidak bisa masuk. Setelah disetujui, absensinya tercatat Sakit atau Izin.</p>
+                <div class="grid">
+                    <x-select name="jenis" label="Jenis" :options="\App\Models\Izin::JENIS" />
+                    <x-input name="mulai" label="Dari tanggal" type="date" :value="today()->toDateString()" min="{{ today()->subDays(\App\Models\Izin::MUNDUR)->toDateString() }}" required />
+                    <x-input name="selesai" label="Sampai tanggal" type="date" :value="today()->toDateString()" required />
+                    <x-input name="alasan" label="Alasan" required maxlength="255" placeholder="Demam, sudah ke dokter" />
+                </div>
+                <p><button>Kirim ke wali kelas</button></p>
+            </form>
+        @endif
+        @if ($izin->isNotEmpty())
+            <div class="gulir"><table>
+                <thead><tr><th>Tanggal</th><th>Jenis</th><th>Alasan</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($izin as $i)
+                    <tr><td>{{ $i->rentang() }}</td><td>{{ \App\Models\Izin::JENIS[$i->jenis] }}</td><td>{{ $i->alasan }}</td>
+                        <td><span class="lencana {{ ['disetujui' => 'ok', 'ditolak' => 'awas'][$i->status] ?? '' }}">{{ \App\Models\Izin::STATUS[$i->status] }}</span>
+                            @if ($i->catatan)<br><small class="redup">{{ $i->pemutus?->name }}: {{ $i->catatan }}</small>@endif</td>
+                        <td>@if ($i->status === 'menunggu')
+                            <form method="post" action="{{ route('izin.destroy', $i) }}" data-konfirmasi="Batalkan pengajuan ini?">@csrf @method('delete') <button class="merah kecil">Batalkan</button></form>
+                        @endif</td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+        @elseif (! $bisaIzin)
+            <p class="redup">Belum terdaftar di kelas tahun ajaran aktif.</p>
+        @endif
+    </section>
     @include('pengumuman.beranda')
     <section class="kartu"><h2>Rapor</h2>
         <div class="gulir"><table>

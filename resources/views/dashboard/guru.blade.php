@@ -4,6 +4,17 @@
         <div class="pesan gagal">Belum ada tahun ajaran aktif.</div>
     @endunless
     @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal mengajar hari ini', 'guru' => true])
+    @if ($izinMenunggu->isNotEmpty())
+        <section class="kartu perhatian"><h2>Pengajuan izin dari orang tua</h2>
+            <ul>
+                @foreach ($izinMenunggu as $i)
+                    @php($k = $i->siswa->kelas->first())
+                    <li><span>{{ $i->siswa->nama }} ({{ $k->nama }}): {{ \App\Models\Izin::JENIS[$i->jenis] }}, {{ $i->rentang() }}. {{ $i->alasan }}</span>
+                        <a class="tombol lunak kecil" href="{{ route('absensi.index', ['kelas_id' => $k->id, 'tanggal' => $i->mulai->min(today())->toDateString()]) }}">Putuskan</a></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @if ($seringAlpa->isNotEmpty())
         <section class="kartu perhatian"><h2>Siswa perwalian yang sering alpa</h2>
             <p class="redup">Alpa {{ \App\Models\Absensi::BATAS_ALPA }} kali atau lebih dalam {{ \App\Models\Absensi::RENTANG_ALPA }} hari terakhir. Sebaiknya orang tua/wali dihubungi.</p>

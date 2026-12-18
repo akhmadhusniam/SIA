@@ -7,6 +7,7 @@ use App\Models\AbsensiGuru;
 use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Inventaris;
+use App\Models\Izin;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
@@ -24,7 +25,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, dan jurnal mengajar. Modul yang sudah berisi dilewati, jadi aman diulang. */
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, jurnal mengajar, dan izin orang tua. Modul yang sudah berisi dilewati, jadi aman diulang. */
 class ModulDemoSeeder extends Seeder
 {
     private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
@@ -43,7 +44,18 @@ class ModulDemoSeeder extends Seeder
             Kokurikuler::exists() || $this->kokurikuler($tahun);
             HariLibur::exists() || $this->hariLibur($tahun);
             JurnalMengajar::exists() || $this->jurnal(); // setelah jadwal dan hari libur
+            Izin::exists() || $this->izin($tahun);
         });
+    }
+
+    /** Dua pengajuan menunggu dari siswa kelas pertama yang punya akun, supaya tampil di Beranda wali kelasnya. */
+    private function izin(TahunAjaran $tahun): void
+    {
+        $siswa = Siswa::whereNotNull('user_id')->whereRelation('kelas', 'kelas.tahun_ajaran_id', $tahun->id)->orderBy('siswa.id')->limit(2)->get();
+        foreach ($siswa as $i => $s) {
+            $s->izin()->create(['jenis' => $i ? 'I' : 'S', 'mulai' => today()->addDays($i)->toDateString(), 'selesai' => today()->addDays($i + 1)->toDateString(),
+                'alasan' => $i ? 'Acara keluarga di luar kota' : 'Demam, sudah diperiksa dokter', 'diajukan_oleh' => $s->user_id]);
+        }
     }
 
     /** Guru PJOK mengajar semua kelas, jadi tiap kelas mendapat hari PJOK yang berbeda. Mapel lain diajar wali kelas secara bergiliran. */

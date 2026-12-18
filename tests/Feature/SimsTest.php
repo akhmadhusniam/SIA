@@ -9,6 +9,7 @@ use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
+use App\Models\Izin;
 use App\Models\Kelas;
 use App\Models\LogKeuangan;
 use App\Models\Mapel;
@@ -790,5 +791,46 @@ class SimsTest extends TestCase
         $this->get(route('log-keuangan.index', ['bulan' => '2026-09']))->assertViewHas('log', fn ($l) => $l->total() === 0);
         $this->get(route('log-keuangan.index', ['ekspor' => 1]))->assertOk()->assertDownload();
         $this->actingAs($this->wali->user)->get(route('log-keuangan.index'))->assertForbidden();
+    }
+
+    public function test_izin_dari_orang_tua_diputuskan_wali_kelas(): void
+    {
+        $ajukan = fn (array $ubah = []) => $this->post(route('izin.store'), [...['jenis' => 'I', 'mulai' => '2026-10-13', 'selesai' => '2026-10-16', 'alasan' => 'Acara keluarga'], ...$ubah]);
+        $this->actingAs($this->siswa->user);
+        $ajukan(['mulai' => '2026-10-01'])->assertSessionHasErrors('mulai'); // lebih dari 7 hari ke belakang
+        $ajukan(['selesai' => '2026-10-30'])->assertSessionHasErrors('selesai'); // lebih dari 14 hari
+        $ajukan(['selesai' => '2026-10-12'])->assertSessionHasErrors('selesai');
+        $ajukan()->assertSessionHas('sukses');
+        $ajukan(['mulai' => '2026-10-16', 'selesai' => '2026-10-17'])->assertSessionHasErrors('mulai'); // bertumpuk
+        $ajukan(['jenis' => 'S', 'mulai' => '2026-10-20', 'selesai' => '2026-10-20'])->assertSessionHas('sukses');
+        $this->delete(route('izin.destroy', Izin::where('mulai', '2026-10-20')->sole()))->assertSessionHas('sukses');
+        $izin = Izin::sole();
+        $this->actingAs($this->siswaLain->user)->delete(route('izin.destroy', $izin))->assertForbidden();
+        $ajukan()->assertSessionHas('gagal'); // belum terdaftar di kelas
+        $this->actingAs($this->wali->user)->post(route('izin.store'))->assertForbidden();
+
+        foreach (['2026-10-13' => 'A', '2026-10-14' => 'H'] as $tanggal => $status) {
+            Absensi::create(['siswa_id' => $this->siswa->id, 'tanggal' => $tanggal, 'status' => $status, 'dicatat_oleh' => $this->wali->user_id]);
+        }
+        $this->kelas->pengajaran()->create(['mapel_id' => Mapel::create(['kode' => 'IPA', 'nama' => 'IPA', 'kkm' => 70, 'urutan' => 2])->id, 'guru_id' => $this->guruLain->id]);
+        $this->actingAs($this->guruLain->user)->get(route('absensi.index', ['kelas_id' => $this->kelas->id]))->assertOk()->assertSee('Diputuskan wali kelas');
+        $this->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertForbidden();
+        $this->actingAs($this->kepsek)->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertForbidden();
+
+        $this->actingAs($this->wali->user)->get(route('dashboard'))->assertViewHas('izinMenunggu', fn ($i) => $i->modelKeys() === [$izin->id])->assertSee('Acara keluarga');
+        $this->put(route('izin.putus', $izin), ['status' => 'disetujui'])->assertSessionHas('sukses');
+        $this->put(route('izin.putus', $izin), ['status' => 'ditolak'])->assertSessionHas('gagal');
+        $this->assertSame(['2026-10-13' => 'I', '2026-10-14' => 'H'], Absensi::orderBy('tanggal')->get()->mapWithKeys(fn ($a) => [$a->tanggal->toDateString() => $a->status])->all());
+        $this->assertSame('Acara keluarga', Absensi::where('tanggal', '2026-10-13')->sole()->keterangan);
+        // Tanggal yang belum diabsen tidak dibuat, tetapi formulirnya terisi dari izin.
+        $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id, 'tanggal' => '2026-10-15']))->assertSee('Izin disetujui, dari orang tua')
+            ->assertSee('value="I" checked', false)->assertSee('value="Acara keluarga"', false);
+        $this->get(route('dashboard'))->assertViewHas('izinMenunggu', fn ($i) => $i->isEmpty());
+
+        $this->actingAs($this->siswa->user);
+        $ajukan(['jenis' => 'S', 'mulai' => '2026-10-19', 'selesai' => '2026-10-19', 'alasan' => 'Demam']);
+        $this->actingAs($this->admin)->put(route('izin.putus', Izin::where('alasan', 'Demam')->sole()), ['status' => 'ditolak', 'catatan' => 'Mohon surat dokter'])->assertSessionHas('sukses');
+        $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Disetujui')->assertSee('Mohon surat dokter');
+        $this->delete(route('izin.destroy', $izin))->assertSessionHas('gagal');
     }
 }

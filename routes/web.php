@@ -10,6 +10,7 @@ use App\Http\Controllers\GuruController;
 use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\ImporSiswaController;
 use App\Http\Controllers\InventarisController;
+use App\Http\Controllers\IzinController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KasController;
@@ -145,6 +146,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('absensi', [AbsensiController::class, 'index'])->name('absensi.index');
         Route::get('absensi/rekap', [AbsensiController::class, 'rekap'])->name('absensi.rekap');
         Route::put('absensi/{kelas}', [AbsensiController::class, 'store'])->name('absensi.store');
+        Route::put('izin/{izin}/putus', [IzinController::class, 'putus'])->name('izin.putus'); // wali kelas atau admin, dijaga Gate putus-izin
         Route::get('nilai', [NilaiController::class, 'index'])->name('nilai.index');
         Route::get('nilai/{pengajaran}/{semester}', [NilaiController::class, 'edit'])->name('nilai.edit');
         Route::put('nilai/{pengajaran}/{semester}', [NilaiController::class, 'update'])->name('nilai.update');
@@ -159,6 +161,11 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
         Route::put('jurnal', [JurnalController::class, 'store'])->middleware('role:guru')->name('jurnal.store');
         Route::delete('jurnal/{jurnal}', [JurnalController::class, 'destroy'])->middleware('role:guru')->name('jurnal.destroy');
+    });
+
+    Route::middleware('role:siswa')->group(function () {
+        Route::post('izin', [IzinController::class, 'store'])->name('izin.store')->middleware('throttle:10,1');
+        Route::delete('izin/{izin}', [IzinController::class, 'destroy'])->name('izin.destroy');
     });
 
     // Siswa hanya melihat miliknya sendiri; dijaga Gate di controller.

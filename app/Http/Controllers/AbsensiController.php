@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\HariLibur;
+use App\Models\Izin;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Support\Excel;
@@ -25,7 +26,8 @@ class AbsensiController extends Controller
         [$daftarKelas, $kelas] = $this->pilihKelas($request);
         $kelas?->load(['siswa.absensi' => fn ($q) => $q->where('tanggal', $tanggal)]);
 
-        return view('absensi.index', [...compact('daftarKelas', 'kelas', 'tanggal'), 'libur' => HariLibur::pada($tanggal)]);
+        return view('absensi.index', [...compact('daftarKelas', 'kelas', 'tanggal'), 'libur' => HariLibur::pada($tanggal),
+            'izin' => $kelas ? Izin::with('siswa')->whereIn('siswa_id', $kelas->siswa->modelKeys())->terkaitTanggal($tanggal)->orderBy('mulai')->get() : collect()]);
     }
 
     public function store(Request $request, Kelas $kelas): RedirectResponse

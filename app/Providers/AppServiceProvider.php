@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\Izin;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
 use App\Models\Pengajaran;
@@ -40,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         // Seperti nilai: wali kelas hanya pada semester berjalan selama rapor belum terbit.
         Gate::define('kelola-kokurikuler', fn (User $u, Kelas $k, int $semester) => $admin($u)
             || ($u->guru && $k->wali_guru_id === $u->guru->id && $k->tahunAjaran->aktif && $k->tahunAjaran->semester_aktif === $semester && ! $k->raporTerbit($semester)));
+        Gate::define('putus-izin', fn (User $u, Izin $i) => $admin($u) || (($t = TahunAjaran::aktif()) && $wali($u, $i->siswa, $t)));
         Gate::define('lihat-kuitansi', fn (User $u, Pembayaran $p) => $u->lihatSemua() || $p->tagihan->siswa->user_id === $u->id);
     }
 }

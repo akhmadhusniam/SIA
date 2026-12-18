@@ -73,6 +73,26 @@
         @endif
     </section>
 
+    <section class="kartu"><h2>Prestasi dan pelanggaran</h2>
+        @if ($catatanSiswa->isEmpty())
+            <p class="redup">Belum ada catatan.</p>
+        @else
+            <div class="gulir"><table>
+                <thead><tr><th>Tanggal</th><th>Kelas</th><th>Jenis</th><th>Uraian</th></tr></thead>
+                <tbody>
+                @foreach ($catatanSiswa as $c)
+                    <tr><td>{{ $c->tanggal->translatedFormat('d M Y') }}</td><td>{{ $c->kelas->nama }} <small class="redup">{{ $c->kelas->tahunAjaran->nama }}</small></td>
+                        <td><span class="lencana {{ $c->jenis === 'prestasi' ? 'ok' : 'awas' }}">{{ \App\Models\CatatanSiswa::JENIS[$c->jenis] }}</span></td>
+                        <td>{{ $c->uraian }}<br><small class="redup">{{ $c->jenis === 'prestasi' ? "Tingkat {$c->tingkat}" : $c->tindak_lanjut }}</small></td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+        @endif
+        @if ($kelas)
+            <p><a href="{{ route('catatan-siswa.index', ['kelas_id' => $kelas->id]) }}">Catatan kelas {{ $kelas->nama }}</a></p>
+        @endif
+    </section>
+
     @if ($admin)
         <section class="kartu"><h2>Tindakan lain</h2>
             <div class="aksi">

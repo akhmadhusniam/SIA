@@ -47,6 +47,11 @@ class Siswa extends Model
         return $this->belongsToMany(Kelas::class, 'kelas_siswa');
     }
 
+    public function catatan(): HasMany
+    {
+        return $this->hasMany(CatatanSiswa::class);
+    }
+
     public function izin(): HasMany
     {
         return $this->hasMany(Izin::class);

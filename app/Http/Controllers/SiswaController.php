@@ -73,6 +73,7 @@ class SiswaController extends Controller
             'absensi' => $tahun ? $siswa->absensi()->whereBetween('tanggal', $tahun->rentang($tahun->semester_aktif))->toBase()
                 ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status') : collect(),
             'tagihan' => $siswa->tagihan()->denganTerbayar()->belumLunas()->with('siswa')->orderBy('periode')->get(),
+            'catatanSiswa' => $siswa->catatan()->with('kelas.tahunAjaran')->orderByDesc('tanggal')->orderByDesc('id')->get(),
         ]);
     }
 
@@ -89,6 +90,8 @@ class SiswaController extends Controller
             'pendaftar' => Pendaftar::where('siswa_id', $siswa->id)->first(),
             'pindah' => Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'pindah'])->latest('tanggal')->latest('id')->first(),
             'masuk' => Surat::where(['siswa_id' => $siswa->id, 'jenis' => 'masuk'])->first(),
+            // Buku induk arsip permanen: hanya prestasi, pelanggaran cukup di profil.
+            'prestasi' => $siswa->catatan()->with('kelas')->where('jenis', 'prestasi')->orderBy('tanggal')->get(),
         ]);
     }
 

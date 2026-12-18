@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Absensi;
+use App\Models\CatatanSiswa;
 use App\Models\CatatanRapor;
 use App\Models\Guru;
 use App\Models\HariLibur;
@@ -832,5 +833,37 @@ class SimsTest extends TestCase
         $this->actingAs($this->admin)->put(route('izin.putus', Izin::where('alasan', 'Demam')->sole()), ['status' => 'ditolak', 'catatan' => 'Mohon surat dokter'])->assertSessionHas('sukses');
         $this->actingAs($this->siswa->user)->get(route('dashboard'))->assertSee('Disetujui')->assertSee('Mohon surat dokter');
         $this->delete(route('izin.destroy', $izin))->assertSessionHas('gagal');
+    }
+
+    public function test_catatan_prestasi_dan_pelanggaran(): void
+    {
+        $catat = fn (array $ubah = []) => $this->post(route('catatan-siswa.store', $this->kelas), [...['siswa_id' => $this->siswa->id, 'tanggal' => '2026-10-12',
+            'jenis' => 'prestasi', 'uraian' => 'Juara 1 lomba mewarnai', 'tingkat' => 'Kecamatan'], ...$ubah]);
+        $this->kelas->pengajaran()->create(['mapel_id' => Mapel::create(['kode' => 'IPA', 'nama' => 'IPA', 'kkm' => 70, 'urutan' => 2])->id, 'guru_id' => $this->guruLain->id]);
+
+        $this->actingAs($this->guruLain->user); // guru mapel di kelas ini
+        $catat(['tingkat' => null])->assertSessionHasErrors('tingkat');
+        $catat(['siswa_id' => $this->siswaLain->id])->assertSessionHasErrors('siswa_id'); // bukan anggota kelas
+        $catat(['tanggal' => '2026-10-16'])->assertSessionHasErrors('tanggal');
+        $catat()->assertSessionHas('sukses');
+        $this->actingAs($this->wali->user);
+        $catat(['jenis' => 'pelanggaran', 'uraian' => 'Bertengkar saat istirahat', 'tindak_lanjut' => 'Orang tua dihubungi', 'tingkat' => 'Nasional'])->assertSessionHas('sukses');
+        $pelanggaran = CatatanSiswa::where('jenis', 'pelanggaran')->sole();
+        $this->assertNull($pelanggaran->tingkat);
+
+        $this->get(route('catatan-siswa.index', ['jenis' => 'prestasi']))->assertOk()->assertSee('Juara 1 lomba mewarnai')->assertDontSee('Bertengkar saat istirahat');
+        $this->delete(route('catatan-siswa.destroy', CatatanSiswa::where('jenis', 'prestasi')->sole()))->assertForbidden(); // milik guru lain
+        $lain = $this->buatKelas('2A', Guru::factory()->create());
+        $this->post(route('catatan-siswa.store', $lain), [])->assertForbidden();
+        $this->get(route('catatan-siswa.index', ['kelas_id' => $lain->id]))->assertForbidden();
+
+        $this->actingAs($this->kepsek)->post(route('catatan-siswa.store', $this->kelas), [])->assertForbidden();
+        $this->get(route('catatan-siswa.index', ['kelas_id' => $this->kelas->id]))->assertOk()->assertDontSee('Catat untuk kelas');
+        $this->get(route('siswa.show', $this->siswa))->assertSee('Juara 1 lomba mewarnai')->assertSee('Orang tua dihubungi');
+        $this->get(route('siswa.induk', $this->siswa))->assertSee('Juara 1 lomba mewarnai')->assertDontSee('Bertengkar saat istirahat');
+        $this->actingAs($this->siswa->user)->get(route('catatan-siswa.index'))->assertForbidden();
+
+        $this->actingAs($this->wali->user)->delete(route('catatan-siswa.destroy', $pelanggaran))->assertSessionHas('sukses');
+        $this->actingAs($this->admin)->delete(route('siswa.destroy', $this->siswa))->assertSessionHas('gagal'); // masih punya prestasi
     }
 }

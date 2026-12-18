@@ -51,6 +51,17 @@
         </table>
     @endforeach
 
+    @if ($prestasi->isNotEmpty())
+        <table class="data">
+            <thead><tr><th>Tanggal</th><th>Kelas</th><th>Prestasi</th><th>Tingkat</th></tr></thead>
+            <tbody>
+            @foreach ($prestasi as $p)
+                <tr><td>{{ $p->tanggal->translatedFormat('d F Y') }}</td><td>{{ $p->kelas->nama }}</td><td>{{ $p->uraian }}</td><td>{{ $p->tingkat }}</td></tr>
+            @endforeach
+            </tbody>
+        </table>
+    @endif
+
     @if ($siswa->status !== 'aktif')
         <table class="data">
             <thead><tr><th>Keterangan keluar</th></tr></thead>

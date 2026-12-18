@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AbsensiGuruController;
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CatatanSiswaController;
 use App\Http\Controllers\CariController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
@@ -146,6 +147,9 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('absensi', [AbsensiController::class, 'index'])->name('absensi.index');
         Route::get('absensi/rekap', [AbsensiController::class, 'rekap'])->name('absensi.rekap');
         Route::put('absensi/{kelas}', [AbsensiController::class, 'store'])->name('absensi.store');
+        Route::get('catatan-siswa', [CatatanSiswaController::class, 'index'])->name('catatan-siswa.index');
+        Route::post('catatan-siswa/{kelas}', [CatatanSiswaController::class, 'store'])->name('catatan-siswa.store'); // dijaga Gate catat-siswa
+        Route::delete('catatan-siswa/{catatan}', [CatatanSiswaController::class, 'destroy'])->name('catatan-siswa.destroy');
         Route::put('izin/{izin}/putus', [IzinController::class, 'putus'])->name('izin.putus'); // wali kelas atau admin, dijaga Gate putus-izin
         Route::get('nilai', [NilaiController::class, 'index'])->name('nilai.index');
         Route::get('nilai/{pengajaran}/{semester}', [NilaiController::class, 'edit'])->name('nilai.edit');

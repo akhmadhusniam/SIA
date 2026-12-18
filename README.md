@@ -113,6 +113,13 @@ kepala sekolah hanya melihat.
 Di menu Guru, nama guru membuka profilnya: kelas perwalian dan mata pelajaran yang diajar tahun ini beserta jam per minggu, kehadiran dan
 keterisian jurnal bulan ini, serta tombol WhatsApp ke nomornya. Akun dan hapus guru ada di halaman ini.
 
+## Prestasi dan pelanggaran
+
+Akademik > Catatan Siswa mencatat prestasi (beserta tingkatnya, dari sekolah sampai internasional) dan pelanggaran (beserta tindak lanjut) per kelas.
+Yang bisa mencatat sama dengan yang bisa mengisi absensi: guru yang mengajar di kelas itu pada tahun ajaran aktif, dan admin. Kepala sekolah hanya melihat.
+Catatan hanya bisa dihapus oleh yang mencatatnya selama tahun ajarannya aktif, atau oleh admin. Semua catatan tampil di profil siswa;
+buku induk hanya memuat prestasi.
+
 ## Kartu pelajar
 
 Admin mencetak kartu pelajar dari halaman kelas ("Cetak kartu pelajar", semua siswa aktif di kelas itu) atau dari profil siswa ("Kartu pelajar").

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\AbsensiGuru;
+use App\Models\CatatanSiswa;
 use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\Inventaris;
@@ -25,7 +26,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, jurnal mengajar, dan izin orang tua. Modul yang sudah berisi dilewati, jadi aman diulang. */
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, jurnal mengajar, izin orang tua, dan catatan prestasi/pelanggaran. Modul yang sudah berisi dilewati, jadi aman diulang. */
 class ModulDemoSeeder extends Seeder
 {
     private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
@@ -45,7 +46,28 @@ class ModulDemoSeeder extends Seeder
             HariLibur::exists() || $this->hariLibur($tahun);
             JurnalMengajar::exists() || $this->jurnal(); // setelah jadwal dan hari libur
             Izin::exists() || $this->izin($tahun);
+            CatatanSiswa::exists() || $this->catatanSiswa($tahun, $admin);
         });
+    }
+
+    /** Beberapa prestasi dan pelanggaran di awal tahun ajaran, untuk siswa pertama di tiap kelas. */
+    private function catatanSiswa(TahunAjaran $tahun, User $admin): void
+    {
+        $contoh = [
+            ['prestasi', 'Juara 1 lomba mewarnai antarsekolah', 'Kecamatan', null],
+            ['pelanggaran', 'Bertengkar dengan teman saat istirahat', null, 'Dinasihati wali kelas, keduanya berdamai'],
+            ['prestasi', 'Juara 2 lomba membaca puisi', 'Kabupaten/Kota', null],
+            ['prestasi', 'Siswa teladan bulan ini', 'Sekolah', null],
+        ];
+        $mulai = \Illuminate\Support\Carbon::parse($tahun->rentang(1)[0]);
+        foreach (Kelas::with('siswa')->where('tahun_ajaran_id', $tahun->id)->orderBy('nama')->get() as $i => $kelas) {
+            [$jenis, $uraian, $tingkat, $tindak] = $contoh[$i % count($contoh)];
+            $tanggal = $mulai->copy()->addDays(20 + $i * 3);
+            if ($s = $kelas->siswa->first() and $tanggal->lte(today())) {
+                CatatanSiswa::create(['siswa_id' => $s->id, 'kelas_id' => $kelas->id, 'tanggal' => $tanggal->toDateString(), 'jenis' => $jenis, 'uraian' => $uraian,
+                    'tingkat' => $tingkat, 'tindak_lanjut' => $tindak, 'dicatat_oleh' => $admin->id]);
+            }
+        }
     }
 
     /** Dua pengajuan menunggu dari siswa kelas pertama yang punya akun, supaya tampil di Beranda wali kelasnya. */

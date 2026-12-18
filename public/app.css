@@ -98,6 +98,7 @@ legend { font-weight: 600; font-size: .9rem; padding: 0; }
 form:not(:has(option[value=antar]:checked)) .tujuan { display: none; }
 /* Komponen hanya perlu untuk pengeluaran dana BOS. */
 form:not(:has(option[value=BOS]:checked)) .komponen-bos { display: none; }
+form:not(:has(option[value=prestasi]:checked)) .hanya-prestasi, form:not(:has(option[value=pelanggaran]:checked)) .hanya-pelanggaran { display: none; }
 .publik { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
 .publik h1 { margin: .25rem 0 1rem; }
 .minggu { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }

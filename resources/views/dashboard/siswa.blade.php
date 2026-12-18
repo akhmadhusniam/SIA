@@ -106,6 +106,15 @@
             @endforeach
         </ul>
     </section>
+    @if ($prestasi->isNotEmpty())
+        <section class="kartu"><h2>Prestasi</h2>
+            <ul>
+                @foreach ($prestasi as $p)
+                    <li>{{ $p->tanggal->translatedFormat('d F Y') }}: {{ $p->uraian }} (tingkat {{ $p->tingkat }}, kelas {{ $p->kelas->nama }})</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @if ($tabungan->isNotEmpty() || $saldoTabungan)
         <section class="kartu"><h2>Tabungan: @rupiah($saldoTabungan)</h2>
             <div class="gulir"><table>

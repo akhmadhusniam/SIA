@@ -129,7 +129,7 @@ Untuk setoran yang dikumpulkan per kelas, saring daftar tabungan menurut kelas l
 Akademik > Catatan Siswa mencatat prestasi (beserta tingkatnya, dari sekolah sampai internasional) dan pelanggaran (beserta tindak lanjut) per kelas.
 Yang bisa mencatat sama dengan yang bisa mengisi absensi: guru yang mengajar di kelas itu pada tahun ajaran aktif, dan admin. Kepala sekolah hanya melihat.
 Catatan hanya bisa dihapus oleh yang mencatatnya selama tahun ajarannya aktif, atau oleh admin. Semua catatan tampil di profil siswa;
-buku induk hanya memuat prestasi.
+buku induk dan Beranda orang tua hanya memuat prestasi.
 
 ## Kartu pelajar
 

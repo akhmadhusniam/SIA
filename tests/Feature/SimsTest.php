@@ -870,6 +870,7 @@ class SimsTest extends TestCase
         $this->get(route('siswa.show', $this->siswa))->assertSee('Juara 1 lomba mewarnai')->assertSee('Orang tua dihubungi');
         $this->get(route('siswa.induk', $this->siswa))->assertSee('Juara 1 lomba mewarnai')->assertDontSee('Bertengkar saat istirahat');
         $this->actingAs($this->siswa->user)->get(route('catatan-siswa.index'))->assertForbidden();
+        $this->get(route('dashboard'))->assertSee('Juara 1 lomba mewarnai (tingkat Kecamatan, kelas 1A)')->assertDontSee('Bertengkar saat istirahat');
 
         $this->actingAs($this->wali->user)->delete(route('catatan-siswa.destroy', $pelanggaran))->assertSessionHas('sukses');
         $this->actingAs($this->admin)->delete(route('siswa.destroy', $this->siswa))->assertSessionHas('gagal'); // masih punya prestasi

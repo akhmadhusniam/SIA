@@ -105,6 +105,8 @@ class DashboardController extends Controller
             'izin' => $siswa->izin()->with('pemutus', 'siswa')->latest()->limit(10)->get(),
             'tabungan' => $siswa->tabungan()->whereNull('dibatalkan_at')->orderByDesc('tanggal')->orderByDesc('id')->limit(10)->get(),
             'saldoTabungan' => Tabungan::saldo($siswa->id),
+            // Pelanggaran tidak ditampilkan ke orang tua; sekolah yang memutuskan cara menyampaikannya.
+            'prestasi' => $siswa->catatan()->where('jenis', 'prestasi')->with('kelas')->orderByDesc('tanggal')->get(),
             'kelas' => $siswa->kelas()->with('tahunAjaran', 'wali')->orderByDesc('kelas.tahun_ajaran_id')->get(),
             'absensi' => $tahun
                 ? $siswa->absensi()->whereBetween('tanggal', [$tahun->rentang(1)[0], $tahun->rentang(2)[1]])->orderByDesc('tanggal')->get()

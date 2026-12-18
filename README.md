@@ -120,6 +120,8 @@ Buku Kas dan tidak ikut saldo dana sekolah; simpan uangnya terpisah juga. Sepert
 dan penarikan atau pembatalan yang membuat saldo minus pada tanggal mana pun ditolak. Hanya admin yang mencatat; kepala sekolah melihat,
 dan orang tua melihat saldo serta 10 transaksi terakhir di Beranda. Siswa yang sudah lulus atau pindah tetap tampil di daftar selama saldonya
 belum diambil, dan hanya bisa menarik. Semua transaksi tabungan ikut tercatat di Log Aktivitas.
+Untuk setoran yang dikumpulkan per kelas, saring daftar tabungan menurut kelas lalu tekan "Setoran sekelas": isi jumlah tiap siswa dalam satu tabel
+(yang tidak menabung dikosongkan) dan simpan sekaligus. Halaman itu memperingatkan jika kelas tersebut sudah punya setoran pada tanggal yang sama.
 
 ## Prestasi dan pelanggaran
 

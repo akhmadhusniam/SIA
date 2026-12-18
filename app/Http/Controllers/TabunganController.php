@@ -74,6 +74,43 @@ class TabunganController extends Controller
         return back()->with('sukses', Tabungan::JENIS[$data['jenis']].' tabungan tercatat.');
     }
 
+    /** Setoran sekelas, misalnya yang dikumpulkan wali kelas tiap minggu. */
+    public function formKelas(Request $request, Kelas $kelas): View
+    {
+        abort_unless($kelas->tahunAjaran->aktif, 404);
+        $tanggal = $request->validate(['tanggal' => 'nullable|date_format:Y-m-d'])['tanggal'] ?? today()->toDateString();
+
+        return view('tabungan.kelas', [
+            'kelas' => $kelas,
+            'tanggal' => $tanggal,
+            'siswa' => $kelas->siswa()->where('status', 'aktif')->select('siswa.*')->selectRaw(Tabungan::SQL_SALDO.' as saldo')->orderBy('nama')->get(),
+            'sudahAda' => Tabungan::whereNull('dibatalkan_at')->where(['tanggal' => $tanggal, 'jenis' => 'setor'])
+                ->whereIn('siswa_id', $kelas->siswa()->pluck('siswa.id'))->count(),
+        ]);
+    }
+
+    public function simpanKelas(Request $request, Kelas $kelas): RedirectResponse
+    {
+        $data = $request->validate([
+            'tanggal' => 'required|date_format:Y-m-d|before_or_equal:'.today()->toDateString(),
+            'keterangan' => 'nullable|string|max:255',
+            'jumlah' => 'required|array',
+            'jumlah.*' => 'nullable|integer|between:1,100000000',
+        ]);
+        abort_unless($kelas->tahunAjaran->aktif, 404);
+        // Dari anggota aktif kelas, bukan dari input, supaya id siswa lain diabaikan. Setoran tidak bisa membuat saldo minus.
+        $baris = $kelas->siswa()->where('status', 'aktif')->pluck('siswa.id')->filter(fn ($id) => ! empty($data['jumlah'][$id]))
+            ->map(fn ($id) => ['siswa_id' => $id, 'tanggal' => $data['tanggal'], 'jenis' => 'setor', 'jumlah' => (int) $data['jumlah'][$id],
+                'keterangan' => $data['keterangan'] ?? null, 'dicatat_oleh' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+        if ($baris->isEmpty()) {
+            throw ValidationException::withMessages(['jumlah' => 'Belum ada jumlah setoran yang diisi.']);
+        }
+        Tabungan::insert($baris->values()->all());
+
+        return redirect()->route('tabungan.index', ['kelas_id' => $kelas->id])
+            ->with('sukses', "{$baris->count()} setoran kelas {$kelas->nama} tercatat, total Rp ".number_format($baris->sum('jumlah'), 0, ',', '.').'.');
+    }
+
     public function batal(Request $request, Tabungan $tabungan): RedirectResponse
     {
         $data = $request->validate(['alasan_batal' => 'required|string|max:255']);

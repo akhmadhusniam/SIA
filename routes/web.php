@@ -110,6 +110,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::post('tagihan/{tagihan}/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
         Route::put('pembayaran/{pembayaran}/batal', [PembayaranController::class, 'batal'])->name('pembayaran.batal');
         Route::post('tabungan/{siswa}', [TabunganController::class, 'store'])->name('tabungan.store');
+        Route::get('tabungan/kelas/{kelas}', [TabunganController::class, 'formKelas'])->name('tabungan.kelas');
+        Route::post('tabungan/kelas/{kelas}', [TabunganController::class, 'simpanKelas']);
         Route::put('tabungan/transaksi/{tabungan}/batal', [TabunganController::class, 'batal'])->name('tabungan.batal');
 
         Route::resource('surat', SuratController::class)->only('create', 'store', 'edit', 'update');

@@ -511,4 +511,28 @@ class ModulLanjutanTest extends TestCase
         $this->actingAs($siswa->user)->get(route('dashboard'))->assertOk()->assertSee('Tabungan: Rp 100.000');
         $this->get(route('tabungan.show', $siswa))->assertForbidden();
     }
+
+    public function test_setoran_tabungan_sekelas(): void
+    {
+        $kelas = $this->pengajaran('1A', $this->guruA)->kelas;
+        [$a, $b, $keluar] = Siswa::factory()->count(3)->create(['status' => 'aktif'])->all();
+        $kelas->siswa()->attach([$a->id, $b->id, $keluar->id], ['tahun_ajaran_id' => $this->tahun->id]);
+        $keluar->update(['status' => 'pindah']);
+        $luar = Siswa::factory()->create(['status' => 'aktif']);
+        $kirim = fn (array $jumlah, string $tanggal = '2026-10-12') => $this->post(route('tabungan.kelas', $kelas), ['tanggal' => $tanggal, 'keterangan' => 'Mingguan', 'jumlah' => $jumlah]);
+
+        $this->actingAs($this->kepsek)->get(route('tabungan.kelas', $kelas))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('tabungan.index', ['kelas_id' => $kelas->id]))->assertSee('Setoran sekelas 1A');
+        $this->get(route('tabungan.kelas', $kelas))->assertOk()->assertSee($a->nama)->assertDontSee($keluar->nama);
+        $kirim([$a->id => null, $b->id => null])->assertSessionHasErrors('jumlah');
+        $kirim([$a->id => 0])->assertSessionHasErrors('jumlah.'.$a->id);
+        $kirim([$a->id => 5000], '2026-10-16')->assertSessionHasErrors('tanggal');
+        $kirim([$a->id => 5000, $b->id => null, $keluar->id => 1000, $luar->id => 9000])->assertSessionHas('sukses', '1 setoran kelas 1A tercatat, total Rp 5.000.');
+        $this->assertSame([5000, 0, 0, 0], [Tabungan::saldo($a->id), Tabungan::saldo($b->id), Tabungan::saldo($keluar->id), Tabungan::saldo($luar->id)]);
+        $this->assertSame('Mingguan', Tabungan::sole()->keterangan);
+        $this->get(route('tabungan.kelas', [$kelas, 'tanggal' => '2026-10-12']))->assertSee('Sudah ada 1 setoran');
+
+        $lama = Kelas::create(['tahun_ajaran_id' => TahunAjaran::create(['tahun_mulai' => 2025, 'semester_aktif' => 2, 'aktif' => false])->id, 'nama' => '1B', 'tingkat' => 1]);
+        $this->get(route('tabungan.kelas', $lama))->assertNotFound();
+    }
 }

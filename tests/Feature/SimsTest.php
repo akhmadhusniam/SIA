@@ -802,6 +802,11 @@ class SimsTest extends TestCase
         $ajukan(['selesai' => '2026-10-30'])->assertSessionHasErrors('selesai'); // lebih dari 14 hari
         $ajukan(['selesai' => '2026-10-12'])->assertSessionHasErrors('selesai');
         $ajukan()->assertSessionHas('sukses');
+        $this->get(route('dashboard'))->assertSee('Kabari wali kelas via WA')
+            ->assertSee('https://wa.me/'.\App\Support\WhatsApp::nomor($this->wali->telepon).'?text='.rawurlencode("Yth. Bapak/Ibu {$this->wali->nama},"), false)
+            ->assertSee(rawurlencode('Mohon izin, ananda izin pada 13 Okt 2026 s.d. 16 Okt 2026: Acara keluarga.'), false);
+        $this->wali->update(['telepon' => null]);
+        $this->get(route('dashboard'))->assertDontSee('Kabari wali kelas via WA');
         $ajukan(['mulai' => '2026-10-16', 'selesai' => '2026-10-17'])->assertSessionHasErrors('mulai'); // bertumpuk
         $ajukan(['jenis' => 'S', 'mulai' => '2026-10-20', 'selesai' => '2026-10-20'])->assertSessionHas('sukses');
         $this->delete(route('izin.destroy', Izin::where('mulai', '2026-10-20')->sole()))->assertSessionHas('sukses');

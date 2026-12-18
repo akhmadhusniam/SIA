@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class Izin extends Model
 {
@@ -47,6 +48,16 @@ class Izin extends Model
     public function berlakuPada(string $tanggal): bool
     {
         return $this->mulai->toDateString() <= $tanggal && $this->selesai->toDateString() >= $tanggal;
+    }
+
+    /** Pesan dari orang tua ke wali kelas bahwa pengajuan sudah dikirim; null jika telepon wali kelas bukan nomor HP. */
+    public function tautanWaliKelas(Kelas $kelas): ?string
+    {
+        $wali = $kelas->wali;
+
+        return $wali ? \App\Support\WhatsApp::tautan($wali->telepon, "Yth. Bapak/Ibu {$wali->nama},\n\nSaya {$this->siswa->nama_wali}, orang tua/wali {$this->siswa->nama} (kelas {$kelas->nama}). "
+            .'Mohon izin, ananda '.Str::lower(self::JENIS[$this->jenis])." pada {$this->rentang()}: {$this->alasan}. Pengajuannya sudah saya kirim lewat ".config('app.name').'.',
+            $this->siswa->nama_wali) : null;
     }
 
     public function rentang(): string

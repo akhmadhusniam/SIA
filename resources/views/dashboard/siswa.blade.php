@@ -58,7 +58,12 @@
                         <td><span class="lencana {{ ['disetujui' => 'ok', 'ditolak' => 'awas'][$i->status] ?? '' }}">{{ \App\Models\Izin::STATUS[$i->status] }}</span>
                             @if ($i->catatan)<br><small class="redup">{{ $i->pemutus?->name }}: {{ $i->catatan }}</small>@endif</td>
                         <td>@if ($i->status === 'menunggu')
-                            <form method="post" action="{{ route('izin.destroy', $i) }}" data-konfirmasi="Batalkan pengajuan ini?">@csrf @method('delete') <button class="merah kecil">Batalkan</button></form>
+                            <div class="aksi">
+                                @if ($kelasAktif && ($wa = $i->tautanWaliKelas($kelasAktif)))
+                                    <a class="tombol lunak kecil" href="{{ $wa }}" target="_blank" rel="noopener">Kabari wali kelas via WA</a>
+                                @endif
+                                <form method="post" action="{{ route('izin.destroy', $i) }}" data-konfirmasi="Batalkan pengajuan ini?">@csrf @method('delete') <button class="merah kecil">Batalkan</button></form>
+                            </div>
                         @endif</td></tr>
                 @endforeach
                 </tbody>

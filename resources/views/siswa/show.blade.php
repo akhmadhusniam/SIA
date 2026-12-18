@@ -73,6 +73,10 @@
         @endif
     </section>
 
+    <section class="kartu"><h2>Tabungan</h2>
+        <p>Saldo <strong>@rupiah($saldoTabungan)</strong> · <a href="{{ route('tabungan.show', $siswa) }}">Buka buku tabungan</a></p>
+    </section>
+
     <section class="kartu"><h2>Prestasi dan pelanggaran</h2>
         @if ($catatanSiswa->isEmpty())
             <p class="redup">Belum ada catatan.</p>

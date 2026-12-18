@@ -19,6 +19,7 @@ use App\Models\Pengaturan;
 use App\Models\Pengeluaran;
 use App\Models\PindahKas;
 use App\Models\Siswa;
+use App\Models\Tabungan;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -26,7 +27,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, jurnal mengajar, izin orang tua, dan catatan prestasi/pelanggaran. Modul yang sudah berisi dilewati, jadi aman diulang. */
+/** Data fiktif untuk jadwal, absensi guru, inventaris, buku kas, PPDB, kokurikuler, hari libur, jurnal mengajar, izin orang tua, catatan prestasi/pelanggaran, dan tabungan. Modul yang sudah berisi dilewati, jadi aman diulang. */
 class ModulDemoSeeder extends Seeder
 {
     private const JAM = [['07:30', '08:40'], ['08:40', '09:50'], ['10:10', '11:20']];
@@ -47,7 +48,28 @@ class ModulDemoSeeder extends Seeder
             JurnalMengajar::exists() || $this->jurnal(); // setelah jadwal dan hari libur
             Izin::exists() || $this->izin($tahun);
             CatatanSiswa::exists() || $this->catatanSiswa($tahun, $admin);
+            Tabungan::exists() || $this->tabungan($admin);
         });
+    }
+
+    /** Setoran mingguan selama tiga bulan untuk 30 siswa aktif pertama, dengan sesekali penarikan. Tanggal yang belum tiba dilewati. */
+    private function tabungan(User $admin): void
+    {
+        $awal = today()->startOfMonth()->subMonths(2);
+        foreach (Siswa::where('status', 'aktif')->orderBy('id')->limit(30)->pluck('id') as $i => $id) {
+            for ($minggu = 0, $saldo = 0; $minggu < 13; $minggu++) {
+                $tanggal = $awal->copy()->addWeeks($minggu)->next('Monday');
+                if ($tanggal->gt(today())) {
+                    break;
+                }
+                $jumlah = [2000, 5000, 10000][($i + $minggu) % 3];
+                $tarik = $minggu === 8 && $i % 5 === 0; // setelah delapan setoran, jadi saldonya pasti ada
+                $jumlah = $tarik ? intdiv($saldo, 2) : $jumlah;
+                Tabungan::create(['siswa_id' => $id, 'tanggal' => $tanggal->toDateString(), 'jenis' => $tarik ? 'tarik' : 'setor',
+                    'jumlah' => $jumlah, 'keterangan' => $tarik ? 'Untuk membeli buku' : null, 'dicatat_oleh' => $admin->id]);
+                $saldo += $tarik ? -$jumlah : $jumlah;
+            }
+        }
     }
 
     /** Beberapa prestasi dan pelanggaran di awal tahun ajaran, untuk siswa pertama di tiap kelas. */

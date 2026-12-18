@@ -101,6 +101,20 @@
             @endforeach
         </ul>
     </section>
+    @if ($tabungan->isNotEmpty() || $saldoTabungan)
+        <section class="kartu"><h2>Tabungan: @rupiah($saldoTabungan)</h2>
+            <div class="gulir"><table>
+                <thead><tr><th>Tanggal</th><th>Keterangan</th><th class="angka">Setor</th><th class="angka">Tarik</th></tr></thead>
+                <tbody>
+                @foreach ($tabungan as $t)
+                    <tr><td>{{ $t->tanggal->translatedFormat('d M Y') }}</td><td>{{ $t->keterangan }}</td>
+                        <td class="angka">@if ($t->jenis === 'setor')@rupiah($t->jumlah)@endif</td><td class="angka">@if ($t->jenis === 'tarik')@rupiah($t->jumlah)@endif</td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+            <p class="redup">10 transaksi terakhir. Rincian lengkap bisa diminta ke tata usaha.</p>
+        </section>
+    @endif
     <section class="kartu"><h2>Tagihan</h2>
         <div class="gulir"><table>
             <thead><tr><th>Tagihan</th><th>Jatuh tempo</th><th class="angka">Nominal</th><th class="angka">Sisa</th><th>Kuitansi</th></tr></thead>

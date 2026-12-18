@@ -16,6 +16,7 @@ use App\Models\Pengajaran;
 use App\Models\Pengeluaran;
 use App\Models\Pengumuman;
 use App\Models\Siswa;
+use App\Models\Tabungan;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
 use App\Models\User;
@@ -98,6 +99,8 @@ class DashboardController extends Controller
             'tahun' => $tahun,
             'bisaIzin' => (bool) $kelasAktif,
             'izin' => $siswa->izin()->with('pemutus')->latest()->limit(10)->get(),
+            'tabungan' => $siswa->tabungan()->whereNull('dibatalkan_at')->orderByDesc('tanggal')->orderByDesc('id')->limit(10)->get(),
+            'saldoTabungan' => Tabungan::saldo($siswa->id),
             'kelas' => $siswa->kelas()->with('tahunAjaran', 'wali')->orderByDesc('kelas.tahun_ajaran_id')->get(),
             'absensi' => $tahun
                 ? $siswa->absensi()->whereBetween('tanggal', [$tahun->rentang(1)[0], $tahun->rentang(2)[1]])->orderByDesc('tanggal')->get()

@@ -30,6 +30,7 @@ use App\Http\Controllers\PpdbController;
 use App\Http\Controllers\RaporController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\SuratController;
+use App\Http\Controllers\TabunganController;
 use App\Http\Controllers\TagihanController;
 use App\Http\Controllers\TahunAjaranController;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +109,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::resource('tagihan', TagihanController::class)->only('store', 'update', 'destroy');
         Route::post('tagihan/{tagihan}/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
         Route::put('pembayaran/{pembayaran}/batal', [PembayaranController::class, 'batal'])->name('pembayaran.batal');
+        Route::post('tabungan/{siswa}', [TabunganController::class, 'store'])->name('tabungan.store');
+        Route::put('tabungan/transaksi/{tabungan}/batal', [TabunganController::class, 'batal'])->name('tabungan.batal');
 
         Route::resource('surat', SuratController::class)->only('create', 'store', 'edit', 'update');
         Route::get('siswa/{siswa}/keterangan', [SuratController::class, 'keterangan'])->name('surat.keterangan');
@@ -137,6 +140,8 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
         Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
         Route::get('laporan-bos', LaporanBosController::class)->name('laporan-bos.index');
+        Route::get('tabungan', [TabunganController::class, 'index'])->name('tabungan.index');
+        Route::get('tabungan/{siswa}', [TabunganController::class, 'show'])->name('tabungan.show');
         Route::get('log-keuangan', LogKeuanganController::class)->name('log-keuangan.index');
         Route::get('surat', [SuratController::class, 'index'])->name('surat.index');
         Route::get('surat/{surat}/cetak', [SuratController::class, 'cetak'])->name('surat.cetak');

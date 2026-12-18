@@ -44,6 +44,9 @@ class LogKeuanganController extends Controller
         $bayar = fn (bool $batal) => $kolom('pembayaran', $batal ? 'Pembayaran dibatalkan' : 'Pembayaran dicatat',
             "concat('KW/', year(pembayaran.created_at), '/', lpad(pembayaran.id, 6, '0'), ' ', siswa.nama, ', ', tagihan.jenis, ' ', tagihan.periode, ' (', pembayaran.metode, ', tanggal ', {$tanggal('pembayaran')}, ')')", $batal)
             ->join('tagihan', 'tagihan.id', '=', 'pembayaran.tagihan_id')->join('siswa', 'siswa.id', '=', 'tagihan.siswa_id');
+        $tabung = fn (bool $batal) => $kolom('tabungan', $batal ? 'Tabungan dibatalkan' : 'Tabungan dicatat',
+            "concat(if(tabungan.jenis = 'setor', 'Setor', 'Tarik'), ' tabungan ', siswa.nama, ' (', siswa.nis, '), tanggal ', {$tanggal('tabungan')})", $batal)
+            ->join('siswa', 'siswa.id', '=', 'tabungan.siswa_id');
         $keluar = "concat(uraian, ' (', sumber_dana, ', ', kategori, ', tanggal ', {$tanggal('pengeluaran')}, ')')";
         $terima = "concat(uraian, ' (', sumber_dana, ', ', metode, ', tanggal ', {$tanggal('penerimaan')}, ')')";
         $pindah = "concat(case arah when 'setor' then 'Setor ke bank' when 'tarik' then 'Tarik dari bank' else 'Pindah antar-rekening' end,
@@ -54,7 +57,8 @@ class LogKeuanganController extends Controller
             $hasil->unionAll($bayar($batal))
                 ->unionAll($kolom('pengeluaran', $batal ? 'Pengeluaran dibatalkan' : 'Pengeluaran dicatat', $keluar, $batal))
                 ->unionAll($kolom('penerimaan', $batal ? 'Penerimaan dibatalkan' : 'Penerimaan dicatat', $terima, $batal))
-                ->unionAll($kolom('pindah_kas', $batal ? 'Perpindahan uang dibatalkan' : 'Perpindahan uang dicatat', $pindah, $batal));
+                ->unionAll($kolom('pindah_kas', $batal ? 'Perpindahan uang dibatalkan' : 'Perpindahan uang dicatat', $pindah, $batal))
+                ->unionAll($tabung($batal));
         }
 
         return $hasil;

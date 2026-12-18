@@ -17,6 +17,7 @@ use App\Models\Pengajaran;
 use App\Models\Pengeluaran;
 use App\Models\PindahKas;
 use App\Models\Siswa;
+use App\Models\Tabungan;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
 use App\Models\User;
@@ -469,5 +470,45 @@ class ModulLanjutanTest extends TestCase
         $this->get(route('laporan-bos.index', ['dari' => '2026-10-06']))->assertViewHas('saldo', fn ($s) => $s['awal'] === 800000 && $s['keluar'] === 300000);
         $this->get(route('laporan-bos.index', ['ekspor' => 1]))->assertOk()->assertDownload();
         $this->actingAs($this->kepsek)->put(route('pengeluaran.komponen', $lama), ['komponen_bos' => 'Pembayaran honor'])->assertForbidden();
+    }
+
+    public function test_tabungan_siswa_tidak_pernah_minus(): void
+    {
+        $siswa = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create(['status' => 'aktif']);
+        $lulus = Siswa::factory()->create(['status' => 'aktif']);
+        $kosong = Siswa::factory()->create(['status' => 'lulus']);
+        $catat = fn (Siswa $s, string $jenis, int $jumlah, string $tanggal = '2026-10-10') => $this->post(route('tabungan.store', $s), ['tanggal' => $tanggal, 'jenis' => $jenis, 'jumlah' => $jumlah]);
+
+        foreach (['tabungan.index' => [], 'tabungan.show' => [$siswa]] as $rute => $param) {
+            $this->actingAs($this->guruA->user)->get(route($rute, $param))->assertForbidden();
+            $this->actingAs($this->kepsek)->get(route($rute, $param))->assertOk();
+        }
+        $this->post(route('tabungan.store', $siswa), [])->assertForbidden();
+
+        $this->actingAs($this->admin);
+        $catat($siswa, 'setor', 100000)->assertSessionHasNoErrors();
+        $catat($siswa, 'tarik', 30000, '2026-10-12')->assertSessionHasNoErrors();
+        $catat($siswa, 'tarik', 70001, '2026-10-13')->assertSessionHasErrors(['saldo' => 'Saldo tabungan tidak cukup: akan minus Rp 1 pada 13 Oktober 2026.']);
+        $catat($siswa, 'tarik', 1, '2026-10-09')->assertSessionHasErrors('saldo'); // uangnya belum ada pada tanggal itu
+        $catat($siswa, 'tarik', 1, '2026-10-16')->assertSessionHasErrors('tanggal');
+        $setor = Tabungan::where('jenis', 'setor')->sole();
+        $this->put(route('tabungan.batal', $setor), ['alasan_batal' => 'Salah siswa'])->assertSessionHasErrors('saldo'); // penarikannya masih ada
+        $this->put(route('tabungan.batal', Tabungan::where('jenis', 'tarik')->sole()), ['alasan_batal' => 'Dobel'])->assertSessionHas('sukses');
+        $this->assertSame(100000, Tabungan::saldo($siswa->id));
+        $this->get(route('tabungan.show', $siswa))->assertOk()->assertSee('Dibatalkan: Dobel')->assertViewHas('saldo', 100000);
+
+        $catat($lulus, 'setor', 25000)->assertSessionHasNoErrors();
+        $lulus->update(['status' => 'lulus']);
+        $catat($lulus, 'setor', 1000)->assertSessionHasErrors('jenis');
+        $this->get(route('tabungan.index'))->assertOk()->assertViewHas('total', 125000)
+            ->assertViewHas('siswa', fn ($d) => $d->pluck('id')->sort()->values()->all() === collect([$siswa->id, $lulus->id])->sort()->values()->all())
+            ->assertDontSee($kosong->nama);
+        $catat($lulus, 'tarik', 25000)->assertSessionHasNoErrors();
+        $this->get(route('tabungan.index'))->assertViewHas('siswa', fn ($d) => $d->modelKeys() === [$siswa->id]);
+        $this->get(route('tabungan.index', ['ekspor' => 1]))->assertOk()->assertDownload();
+        $this->get(route('log-keuangan.index'))->assertSee('Tabungan dibatalkan')->assertSee('Setor tabungan '.$siswa->nama);
+
+        $this->actingAs($siswa->user)->get(route('dashboard'))->assertOk()->assertSee('Tabungan: Rp 100.000');
+        $this->get(route('tabungan.show', $siswa))->assertForbidden();
     }
 }

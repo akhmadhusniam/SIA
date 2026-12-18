@@ -113,6 +113,14 @@ kepala sekolah hanya melihat.
 Di menu Guru, nama guru membuka profilnya: kelas perwalian dan mata pelajaran yang diajar tahun ini beserta jam per minggu, kehadiran dan
 keterisian jurnal bulan ini, serta tombol WhatsApp ke nomornya. Akun dan hapus guru ada di halaman ini.
 
+## Tabungan siswa
+
+Keuangan > Tabungan Siswa mencatat setoran dan penarikan tabungan per siswa. Uang tabungan adalah titipan siswa, jadi dicatat terpisah dari
+Buku Kas dan tidak ikut saldo dana sekolah; simpan uangnya terpisah juga. Seperti transaksi kas, catatan tidak dihapus tetapi dibatalkan dengan alasan,
+dan penarikan atau pembatalan yang membuat saldo minus pada tanggal mana pun ditolak. Hanya admin yang mencatat; kepala sekolah melihat,
+dan orang tua melihat saldo serta 10 transaksi terakhir di Beranda. Siswa yang sudah lulus atau pindah tetap tampil di daftar selama saldonya
+belum diambil, dan hanya bisa menarik. Semua transaksi tabungan ikut tercatat di Log Aktivitas.
+
 ## Prestasi dan pelanggaran
 
 Akademik > Catatan Siswa mencatat prestasi (beserta tingkatnya, dari sekolah sampai internasional) dan pelanggaran (beserta tindak lanjut) per kelas.

@@ -7,6 +7,7 @@ use App\Models\Mapel;
 use App\Models\Pendaftar;
 use App\Models\Siswa;
 use App\Models\Surat;
+use App\Models\Tabungan;
 use App\Models\TahunAjaran;
 use App\Support\Excel;
 use Illuminate\Http\RedirectResponse;
@@ -73,6 +74,7 @@ class SiswaController extends Controller
             'absensi' => $tahun ? $siswa->absensi()->whereBetween('tanggal', $tahun->rentang($tahun->semester_aktif))->toBase()
                 ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status') : collect(),
             'tagihan' => $siswa->tagihan()->denganTerbayar()->belumLunas()->with('siswa')->orderBy('periode')->get(),
+            'saldoTabungan' => Tabungan::saldo($siswa->id),
             'catatanSiswa' => $siswa->catatan()->with('kelas.tahunAjaran')->orderByDesc('tanggal')->orderByDesc('id')->get(),
         ]);
     }

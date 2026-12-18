@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         // Sama dengan isi-absensi: guru yang mengajar kelas itu pada tahun ajaran aktif. Yang mencatat boleh menghapus selama tahun ajarannya aktif.
         Gate::define('catat-siswa', fn (User $u, Kelas $k) => $admin($u) || ($k->tahunAjaran->aktif && $k->diajarOleh($u->guru)));
         Gate::define('hapus-catatan-siswa', fn (User $u, CatatanSiswa $c) => $admin($u) || ($c->dicatat_oleh === $u->id && $c->kelas->tahunAjaran->aktif));
+        Gate::define('lihat-izin', fn (User $u, Izin $i) => $u->lihatSemua() || $i->siswa->user_id === $u->id || Gate::forUser($u)->allows('putus-izin', $i));
         Gate::define('putus-izin', fn (User $u, Izin $i) => $admin($u) || (($t = TahunAjaran::aktif()) && $wali($u, $i->siswa, $t)));
         Gate::define('lihat-kuitansi', fn (User $u, Pembayaran $p) => $u->lihatSemua() || $p->tagihan->siswa->user_id === $u->id);
     }

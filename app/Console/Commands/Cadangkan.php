@@ -14,7 +14,7 @@ class Cadangkan extends Command
 
     protected $signature = 'sims:cadangkan';
 
-    protected $description = 'Mencadangkan database, scan surat, logo, dan berkas PPDB ke storage/app/private/cadangan (14 berkas terakhir disimpan)';
+    protected $description = 'Mencadangkan database, scan surat, logo, berkas PPDB, dan bukti izin ke storage/app/private/cadangan (14 berkas terakhir disimpan)';
 
     public function handle(): int
     {
@@ -40,7 +40,7 @@ class Cadangkan extends Command
             }
             $zip->addFile($sql, 'database.sql');
             // shortcut: setiap cadangan memuat ulang semua berkas, pisahkan berkas dari database jika satu zip melewati 1 GB
-            foreach ([...$disk->allFiles('surat'), ...$disk->allFiles('logo'), ...$disk->allFiles('ppdb')] as $berkas) {
+            foreach ([...$disk->allFiles('surat'), ...$disk->allFiles('logo'), ...$disk->allFiles('ppdb'), ...$disk->allFiles('izin')] as $berkas) {
                 $zip->addFile($disk->path($berkas), $berkas);
             }
             if (! $zip->close()) {

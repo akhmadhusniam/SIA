@@ -18,7 +18,7 @@
                     <thead><tr><th>Nama</th><th>Jenis</th><th>Tanggal</th><th>Alasan</th><th></th></tr></thead>
                     <tbody>
                     @foreach ($menunggu as $i)
-                        <tr><td>{{ $i->siswa->nama }}</td><td>{{ \App\Models\Izin::JENIS[$i->jenis] }}</td><td>{{ $i->rentang() }}</td><td>{{ $i->alasan }}</td>
+                        <tr><td>{{ $i->siswa->nama }}</td><td>{{ \App\Models\Izin::JENIS[$i->jenis] }}</td><td>{{ $i->rentang() }}</td><td>{{ $i->alasan }}@if ($i->bukti)@can('lihat-izin', $i)<br><a href="{{ route('izin.bukti', $i) }}" target="_blank">Lihat bukti</a>@endcan @endif</td>
                             <td>@can('putus-izin', $i)
                                 <form class="aksi" method="post" action="{{ route('izin.putus', $i) }}">@csrf @method('put')
                                     <input name="catatan" aria-label="Catatan untuk {{ $i->siswa->nama }}" placeholder="Catatan (opsional)" maxlength="255" style="width: 10rem">

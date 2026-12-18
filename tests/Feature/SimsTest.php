@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Absensi;
-use App\Models\CatatanSiswa;
 use App\Models\CatatanRapor;
+use App\Models\CatatanSiswa;
 use App\Models\Guru;
 use App\Models\HariLibur;
+use App\Models\Izin;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
-use App\Models\Izin;
 use App\Models\Kelas;
 use App\Models\LogKeuangan;
 use App\Models\Mapel;
@@ -23,9 +23,12 @@ use App\Models\Surat;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Support\WhatsApp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SimsTest extends TestCase
@@ -803,7 +806,7 @@ class SimsTest extends TestCase
         $ajukan(['selesai' => '2026-10-12'])->assertSessionHasErrors('selesai');
         $ajukan()->assertSessionHas('sukses');
         $this->get(route('dashboard'))->assertSee('Kabari wali kelas via WA')
-            ->assertSee('https://wa.me/'.\App\Support\WhatsApp::nomor($this->wali->telepon).'?text='.rawurlencode("Yth. Bapak/Ibu {$this->wali->nama},"), false)
+            ->assertSee('https://wa.me/'.WhatsApp::nomor($this->wali->telepon).'?text='.rawurlencode("Yth. Bapak/Ibu {$this->wali->nama},"), false)
             ->assertSee(rawurlencode('Mohon izin, ananda izin pada 13 Okt 2026 s.d. 16 Okt 2026: Acara keluarga.'), false);
         $this->wali->update(['telepon' => null]);
         $this->get(route('dashboard'))->assertDontSee('Kabari wali kelas via WA');
@@ -874,5 +877,32 @@ class SimsTest extends TestCase
 
         $this->actingAs($this->wali->user)->delete(route('catatan-siswa.destroy', $pelanggaran))->assertSessionHas('sukses');
         $this->actingAs($this->admin)->delete(route('siswa.destroy', $this->siswa))->assertSessionHas('gagal'); // masih punya prestasi
+    }
+
+    public function test_bukti_izin_privat_dan_ikut_terhapus(): void
+    {
+        Storage::fake('local');
+        $ajukan = fn ($bukti, string $mulai = '2026-10-15') => $this->post(route('izin.store'), ['jenis' => 'S', 'mulai' => $mulai, 'selesai' => $mulai, 'alasan' => 'Demam', 'bukti' => $bukti]);
+        $png = fn () => UploadedFile::fake()->createWithContent('surat-dokter.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+
+        $this->actingAs($this->siswa->user);
+        $ajukan(UploadedFile::fake()->create('surat.exe', 10))->assertSessionHasErrors('bukti');
+        $ajukan($png())->assertSessionHas('sukses');
+        $izin = Izin::sole();
+        Storage::disk('local')->assertExists($izin->bukti);
+        $this->assertStringStartsWith('izin/', $izin->bukti);
+        $this->get(route('dashboard'))->assertSee(route('izin.bukti', $izin));
+        $this->get(route('izin.bukti', $izin))->assertOk()->assertHeader('Content-Type', 'image/png');
+
+        $this->actingAs($this->siswaLain->user)->get(route('izin.bukti', $izin))->assertForbidden();
+        $this->actingAs($this->guruLain->user)->get(route('izin.bukti', $izin))->assertForbidden();
+        $this->actingAs($this->wali->user)->get(route('izin.bukti', $izin))->assertOk();
+        $this->get(route('absensi.index', ['kelas_id' => $this->kelas->id]))->assertSee(route('izin.bukti', $izin));
+        $this->actingAs($this->kepsek)->get(route('izin.bukti', $izin))->assertOk();
+
+        $this->actingAs($this->siswa->user)->delete(route('izin.destroy', $izin))->assertSessionHas('sukses');
+        Storage::disk('local')->assertMissing($izin->bukti);
+        $ajukan(null, '2026-10-14')->assertSessionHas('sukses'); // tanpa bukti tetap bisa
+        $this->get(route('izin.bukti', Izin::sole()))->assertNotFound();
     }
 }

@@ -81,7 +81,7 @@ class ModulDemoSeeder extends Seeder
             ['prestasi', 'Juara 2 lomba membaca puisi', 'Kabupaten/Kota', null],
             ['prestasi', 'Siswa teladan bulan ini', 'Sekolah', null],
         ];
-        $mulai = \Illuminate\Support\Carbon::parse($tahun->rentang(1)[0]);
+        $mulai = Carbon::parse($tahun->rentang(1)[0]);
         foreach (Kelas::with('siswa')->where('tahun_ajaran_id', $tahun->id)->orderBy('nama')->get() as $i => $kelas) {
             [$jenis, $uraian, $tingkat, $tindak] = $contoh[$i % count($contoh)];
             $tanggal = $mulai->copy()->addDays(20 + $i * 3);

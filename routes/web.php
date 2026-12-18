@@ -4,8 +4,8 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AbsensiGuruController;
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\CatatanSiswaController;
 use App\Http\Controllers\CariController;
+use App\Http\Controllers\CatatanSiswaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
 use App\Http\Controllers\HariLiburController;
@@ -182,4 +182,5 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
     // Siswa hanya melihat miliknya sendiri; dijaga Gate di controller.
     Route::get('rapor/{siswa}/{tahunAjaran}/{semester}', [RaporController::class, 'show'])->name('rapor.show');
     Route::get('kuitansi/{pembayaran}', [PembayaranController::class, 'kuitansi'])->name('pembayaran.kuitansi');
+    Route::get('izin/{izin}/bukti', [IzinController::class, 'bukti'])->name('izin.bukti'); // dijaga Gate lihat-izin
 });

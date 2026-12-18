@@ -37,7 +37,7 @@
     @include('dashboard.jadwal-hari-ini', ['judul' => 'Jadwal hari ini', 'guru' => false])
     <section class="kartu"><h2>Izin dan sakit</h2>
         @if ($bisaIzin)
-            <form method="post" action="{{ route('izin.store') }}">
+            <form method="post" action="{{ route('izin.store') }}" enctype="multipart/form-data">
                 @csrf
                 <p class="redup">Kabari wali kelas jika ananda tidak bisa masuk. Setelah disetujui, absensinya tercatat Sakit atau Izin.</p>
                 <div class="grid">
@@ -45,6 +45,7 @@
                     <x-input name="mulai" label="Dari tanggal" type="date" :value="today()->toDateString()" min="{{ today()->subDays(\App\Models\Izin::MUNDUR)->toDateString() }}" required />
                     <x-input name="selesai" label="Sampai tanggal" type="date" :value="today()->toDateString()" required />
                     <x-input name="alasan" label="Alasan" required maxlength="255" placeholder="Demam, sudah ke dokter" />
+                    <x-input name="bukti" label="Surat dokter/bukti (opsional)" type="file" accept=".pdf,.jpg,.jpeg,.png" />
                 </div>
                 <p><button>Kirim ke wali kelas</button></p>
             </form>
@@ -54,7 +55,7 @@
                 <thead><tr><th>Tanggal</th><th>Jenis</th><th>Alasan</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($izin as $i)
-                    <tr><td>{{ $i->rentang() }}</td><td>{{ \App\Models\Izin::JENIS[$i->jenis] }}</td><td>{{ $i->alasan }}</td>
+                    <tr><td>{{ $i->rentang() }}</td><td>{{ \App\Models\Izin::JENIS[$i->jenis] }}</td><td>{{ $i->alasan }}@if ($i->bukti)<br><a href="{{ route('izin.bukti', $i) }}" target="_blank">Lihat bukti</a>@endif</td>
                         <td><span class="lencana {{ ['disetujui' => 'ok', 'ditolak' => 'awas'][$i->status] ?? '' }}">{{ \App\Models\Izin::STATUS[$i->status] }}</span>
                             @if ($i->catatan)<br><small class="redup">{{ $i->pemutus?->name }}: {{ $i->catatan }}</small>@endif</td>
                         <td>@if ($i->status === 'menunggu')

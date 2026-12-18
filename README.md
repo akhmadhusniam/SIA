@@ -47,7 +47,7 @@ Cadangan otomatis setiap hari pukul 12.00 (jalankan sekali di Command Prompt):
 
     schtasks /Create /SC DAILY /ST 12:00 /TN "Cadangan SIMS" /TR "C:\xampp\php\php.exe C:\xampp\htdocs\SIA\artisan sims:cadangkan"
 
-Memulihkan (**menimpa data sekarang**): ekstrak zip, impor `database.sql` ke database `sia` lewat phpMyAdmin, lalu salin folder `surat`, `logo`, dan `ppdb` ke `storage/app/private`.
+Memulihkan (**menimpa data sekarang**): ekstrak zip, impor `database.sql` ke database `sia` lewat phpMyAdmin, lalu salin folder `surat`, `logo`, `ppdb`, dan `izin` ke `storage/app/private`.
 
 ## PPDB
 
@@ -70,7 +70,8 @@ Dengan cara yang sama, di halaman absensi harian siswa yang tersimpan Alpa diber
 Siswa yang alpa 3 kali atau lebih dalam 30 hari terakhir ditandai di Beranda: admin dan kepala sekolah melihatnya di "Perlu perhatian", dan wali kelas
 melihat siswa perwaliannya beserta tombol "Hubungi wali via WA". Batasnya diatur di `Absensi::BATAS_ALPA` dan `Absensi::RENTANG_ALPA`.
 
-Orang tua mengajukan izin atau sakit dari Beranda akun siswa: jenis, rentang tanggal (paling lama 7 hari ke belakang dan 14 hari per pengajuan), dan alasan.
+Orang tua mengajukan izin atau sakit dari Beranda akun siswa: jenis, rentang tanggal (paling lama 7 hari ke belakang dan 14 hari per pengajuan), dan alasan, serta surat dokter atau bukti lain jika ada
+(PDF/JPG/PNG, maksimal 5 MB, disimpan di `storage/app/private/izin` dan hanya bisa dibuka orang tua itu, wali kelas, admin, dan kepala sekolah).
 Pengajuan yang belum diputuskan bisa dibatalkan orang tua. Setelah mengajukan, orang tua bisa menekan "Kabari wali kelas via WA" untuk mengirim
 pesan berisi rincian izinnya ke nomor wali kelas (tombol tidak muncul jika telepon wali kelas kosong atau bukan nomor HP). Wali kelas melihatnya di Beranda, lalu menyetujui atau menolaknya, dengan catatan opsional,
 di halaman Absensi kelas itu; admin juga bisa, dan pengajuan yang menunggu tampil di "Perlu perhatian" Beranda admin dan kepala sekolah. Jika disetujui, absensi Alpa pada rentang itu berubah menjadi Sakit/Izin, dan tanggal yang belum diabsen

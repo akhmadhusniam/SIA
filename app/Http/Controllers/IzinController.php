@@ -7,11 +7,14 @@ use App\Models\Izin;
 use App\Models\TahunAjaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IzinController extends Controller
 {
@@ -28,6 +31,7 @@ class IzinController extends Controller
             'mulai' => 'required|date_format:Y-m-d|after_or_equal:'.today()->subDays(Izin::MUNDUR)->toDateString(),
             'selesai' => 'required|date_format:Y-m-d|after_or_equal:mulai',
             'alasan' => 'required|string|max:255',
+            'bukti' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ], ['mulai.after_or_equal' => 'Izin hanya bisa diajukan paling lama '.Izin::MUNDUR.' hari ke belakang.']);
         if (Carbon::parse($data['mulai'])->diffInDays($data['selesai']) >= Izin::LAMA) {
             throw ValidationException::withMessages(['selesai' => 'Paling lama '.Izin::LAMA.' hari per pengajuan. Untuk yang lebih lama, hubungi wali kelas.']);
@@ -36,7 +40,13 @@ class IzinController extends Controller
         if ($bertumpuk) {
             throw ValidationException::withMessages(['mulai' => 'Sudah ada pengajuan pada tanggal tersebut.']);
         }
-        $siswa->izin()->create([...$data, 'diajukan_oleh' => $request->user()->id]);
+        // Baris dibuat dulu, seperti PPDB: pengajuan yang gagal disimpan tidak meninggalkan berkas.
+        DB::transaction(function () use ($siswa, $data, $request) {
+            $izin = $siswa->izin()->create([...Arr::except($data, 'bukti'), 'diajukan_oleh' => $request->user()->id]);
+            if ($request->hasFile('bukti')) {
+                $izin->update(['bukti' => $request->file('bukti')->store('izin', 'local')]);
+            }
+        });
 
         return back()->with('sukses', 'Pengajuan terkirim ke wali kelas.');
     }
@@ -46,10 +56,21 @@ class IzinController extends Controller
     {
         abort_unless($izin->siswa_id === $request->user()->siswa->id, 403);
         $dihapus = Izin::whereKey($izin->id)->where('status', 'menunggu')->delete();
+        if ($dihapus && $izin->bukti) {
+            Storage::disk('local')->delete($izin->bukti);
+        }
 
         return $dihapus
             ? back()->with('sukses', 'Pengajuan dibatalkan.')
             : back()->with('gagal', 'Pengajuan ini sudah diputuskan wali kelas.');
+    }
+
+    public function bukti(Izin $izin): StreamedResponse
+    {
+        Gate::authorize('lihat-izin', $izin);
+        abort_unless($izin->bukti && Storage::disk('local')->exists($izin->bukti), 404);
+
+        return Storage::disk('local')->response($izin->bukti, headers: ['X-Content-Type-Options' => 'nosniff']);
     }
 
     /**

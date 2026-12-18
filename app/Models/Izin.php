@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,7 +22,7 @@ class Izin extends Model
 
     protected $table = 'izin';
 
-    protected $fillable = ['siswa_id', 'jenis', 'mulai', 'selesai', 'alasan', 'status', 'diajukan_oleh', 'diputus_oleh', 'diputus_at', 'catatan'];
+    protected $fillable = ['siswa_id', 'jenis', 'mulai', 'selesai', 'alasan', 'bukti', 'status', 'diajukan_oleh', 'diputus_oleh', 'diputus_at', 'catatan'];
 
     protected function casts(): array
     {
@@ -55,7 +56,7 @@ class Izin extends Model
     {
         $wali = $kelas->wali;
 
-        return $wali ? \App\Support\WhatsApp::tautan($wali->telepon, "Yth. Bapak/Ibu {$wali->nama},\n\nSaya {$this->siswa->nama_wali}, orang tua/wali {$this->siswa->nama} (kelas {$kelas->nama}). "
+        return $wali ? WhatsApp::tautan($wali->telepon, "Yth. Bapak/Ibu {$wali->nama},\n\nSaya {$this->siswa->nama_wali}, orang tua/wali {$this->siswa->nama} (kelas {$kelas->nama}). "
             .'Mohon izin, ananda '.Str::lower(self::JENIS[$this->jenis])." pada {$this->rentang()}: {$this->alasan}. Pengajuannya sudah saya kirim lewat ".config('app.name').'.',
             $this->siswa->nama_wali) : null;
     }

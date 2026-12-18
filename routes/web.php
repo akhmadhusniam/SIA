@@ -15,6 +15,7 @@ use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KasController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KokurikulerController;
+use App\Http\Controllers\LogKeuanganController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\NilaiController;
 use App\Http\Controllers\PembayaranController;
@@ -131,6 +132,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
         Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+        Route::get('log-keuangan', LogKeuanganController::class)->name('log-keuangan.index');
         Route::get('surat', [SuratController::class, 'index'])->name('surat.index');
         Route::get('surat/{surat}/cetak', [SuratController::class, 'cetak'])->name('surat.cetak');
         Route::get('surat/{surat}/berkas', [SuratController::class, 'berkas'])->name('surat.berkas');

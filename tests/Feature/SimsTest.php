@@ -10,6 +10,7 @@ use App\Models\HariLibur;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
+use App\Models\LogKeuangan;
 use App\Models\Mapel;
 use App\Models\Nilai;
 use App\Models\Pembayaran;
@@ -759,5 +760,35 @@ class SimsTest extends TestCase
             ->assertDontSee('Sudah Pindah');
         $this->get(route('kelas.kartu', [$this->kelas, 'siswa_id' => $this->siswa->id]))->assertSee('1 kartu')->assertSee('Budi Kartu')->assertDontSee('Ani Kartu');
         $this->get(route('kelas.kartu', [$this->kelas, 'siswa_id' => $pindah->id]))->assertNotFound();
+    }
+
+    public function test_log_aktivitas_keuangan(): void
+    {
+        $this->actingAs($this->admin)->post(route('tagihan.store'), [
+            'kelas' => [$this->kelas->id], 'jenis' => 'SPP', 'periode' => '2026-10', 'nominal' => 150000, 'jatuh_tempo' => '2026-10-10',
+        ]);
+        $this->travel(1)->minutes(); // urutan log mengikuti waktu
+        $tagihan = Tagihan::sole();
+        $this->put(route('tagihan.update', $tagihan), ['nominal' => 120000, 'jatuh_tempo' => '2026-10-10'])->assertSessionHas('sukses');
+        $this->put(route('tagihan.update', $tagihan), ['nominal' => 120000, 'jatuh_tempo' => '2026-10-10'])->assertSessionHas('sukses'); // tanpa perubahan, tanpa log
+        $this->travel(1)->minutes();
+        $this->bayar($tagihan, 20000);
+        $this->travel(1)->minutes();
+        $this->put(route('pembayaran.batal', Pembayaran::sole()), ['alasan_batal' => 'Salah siswa']);
+        $this->travel(1)->minutes();
+        $this->delete(route('tagihan.destroy', $tagihan))->assertSessionHas('gagal'); // sudah ada pembayaran, log ikut batal
+        $this->travel(1)->minutes();
+        $lepas = $this->buatTagihan();
+        $this->delete(route('tagihan.destroy', $lepas))->assertSessionHas('sukses');
+
+        $this->assertSame(['Tagihan dibuat', 'Tagihan diubah', 'Tagihan dihapus'], LogKeuangan::orderBy('id')->pluck('aksi')->all());
+        $this->assertStringContainsString('nominal Rp 150.000 menjadi Rp 120.000', LogKeuangan::where('aksi', 'Tagihan diubah')->sole()->uraian);
+
+        $this->actingAs($this->kepsek)->get(route('log-keuangan.index'))->assertOk()
+            ->assertSeeInOrder(['Tagihan dihapus', 'Pembayaran dibatalkan', 'Salah siswa', 'Pembayaran dicatat', Pembayaran::sole()->nomor, 'Tagihan diubah', 'Tagihan dibuat'])
+            ->assertViewHas('log', fn ($l) => $l->total() === 5 && $l->pluck('petugas')->unique()->all() === [$this->admin->name]);
+        $this->get(route('log-keuangan.index', ['bulan' => '2026-09']))->assertViewHas('log', fn ($l) => $l->total() === 0);
+        $this->get(route('log-keuangan.index', ['ekspor' => 1]))->assertOk()->assertDownload();
+        $this->actingAs($this->wali->user)->get(route('log-keuangan.index'))->assertForbidden();
     }
 }

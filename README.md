@@ -141,6 +141,13 @@ penerimaan atau pengeluaran. Pindah antar-rekening juga memindahkan saldo ke sum
 
 Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di Rekening Komite. Aturannya di `app/Support/Kas.php`.
 
+## Log aktivitas keuangan
+
+Keuangan > Log Aktivitas menampilkan per bulan siapa yang mencatat dan membatalkan pembayaran, pengeluaran, penerimaan, dan perpindahan uang,
+serta yang membuat, mengubah nominal atau jatuh tempo, dan menghapus tagihan. Bisa dibuka admin dan kepala sekolah,
+diekspor ke Excel, dan tidak bisa diubah dari aplikasi. Waktu di log adalah saat dikerjakan; tanggal transaksinya tercantum di uraian.
+Perubahan tagihan baru tercatat sejak fitur ini dipasang.
+
 ## Akhir semester dan akhir tahun
 
 1. Wali kelas memeriksa kelengkapan nilai di menu Rapor (Leger merekap nilai dan ketidakhadiran sekelas, bisa diekspor ke Excel), mengisi catatan dan ekstrakurikuler di rapor tiap siswa, lalu menerbitkan rapor. "Cetak sekelas" mencetak rapor semua siswa, satu siswa per halaman.

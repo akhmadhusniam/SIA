@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kelas;
+use App\Models\LogKeuangan;
 use App\Models\Tagihan;
 use App\Models\TahunAjaran;
 use App\Support\Excel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -81,15 +83,20 @@ class TagihanController extends Controller
             ->where(['jenis' => $data['jenis'], 'periode' => $data['periode']])->pluck('siswa_id');
         $baru = $siswaIds->diff($sudahAda);
 
-        DB::transaction(fn () => $baru->chunk(500)->each(fn ($ids) => Tagihan::insert($ids->map(fn ($id) => [
-            'siswa_id' => $id,
-            'jenis' => $data['jenis'],
-            'periode' => $data['periode'],
-            'nominal' => $data['nominal'],
-            'jatuh_tempo' => $data['jatuh_tempo'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])->values()->all())));
+        DB::transaction(function () use ($baru, $data) {
+            $baru->chunk(500)->each(fn ($ids) => Tagihan::insert($ids->map(fn ($id) => [
+                'siswa_id' => $id,
+                'jenis' => $data['jenis'],
+                'periode' => $data['periode'],
+                'nominal' => $data['nominal'],
+                'jatuh_tempo' => $data['jatuh_tempo'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ])->values()->all()));
+            if ($baru->isNotEmpty()) {
+                LogKeuangan::catat('Tagihan dibuat', "{$baru->count()} tagihan {$data['jenis']} {$data['periode']}, jatuh tempo ".Carbon::parse($data['jatuh_tempo'])->format('d/m/Y').', nominal per siswa', $data['nominal']);
+            }
+        });
 
         return back()->with('sukses', "{$baru->count()} tagihan dibuat, {$sudahAda->count()} dilewati karena sudah ada.");
     }
@@ -111,7 +118,13 @@ class TagihanController extends Controller
             if ($data['nominal'] < $terkunci->terbayar) {
                 throw ValidationException::withMessages(['nominal' => 'Nominal tidak boleh kurang dari yang sudah dibayar.']);
             }
-            $terkunci->update($data);
+            $terkunci->fill($data);
+            if ($terkunci->isDirty()) {
+                $lama = $terkunci->getOriginal();
+                LogKeuangan::catat('Tagihan diubah', self::uraianLog($terkunci).': nominal '.self::rupiah($lama['nominal']).' menjadi '.self::rupiah($terkunci->nominal)
+                    .', jatuh tempo '.$lama['jatuh_tempo']->format('d/m/Y').' menjadi '.$terkunci->jatuh_tempo->format('d/m/Y'), $terkunci->nominal);
+                $terkunci->save();
+            }
         });
 
         return back()->with('sukses', 'Tagihan diperbarui.');
@@ -119,8 +132,22 @@ class TagihanController extends Controller
 
     public function destroy(Tagihan $tagihan): RedirectResponse
     {
-        $tagihan->delete();
+        // Tagihan yang sudah dibayar ditolak foreign key; log ikut batal bersama transaksinya.
+        DB::transaction(function () use ($tagihan) {
+            LogKeuangan::catat('Tagihan dihapus', self::uraianLog($tagihan), $tagihan->nominal);
+            $tagihan->delete();
+        });
 
         return redirect()->route('tagihan.index')->with('sukses', 'Tagihan dihapus.');
+    }
+
+    private static function uraianLog(Tagihan $tagihan): string
+    {
+        return "{$tagihan->jenis} {$tagihan->periode} {$tagihan->siswa->nama} ({$tagihan->siswa->nis})";
+    }
+
+    private static function rupiah(int $nilai): string
+    {
+        return 'Rp '.number_format($nilai, 0, ',', '.');
     }
 }

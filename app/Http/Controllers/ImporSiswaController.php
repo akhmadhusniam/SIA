@@ -34,6 +34,16 @@ class ImporSiswaController extends Controller
     // Agama serta nama dan pekerjaan ayah/ibu ditambahkan belakangan; template lama tanpa kolom itu tetap diterima.
     private const OPSIONAL = ['nisn', 'agama', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'telepon_wali', 'kelas'];
 
+    /** Judul lain yang dikenali, terutama dari ekspor Dapodik; dicoba berurutan setelah judul template. */
+    private const ALIAS = [
+        'nis' => ['nipd'], 'jenis_kelamin' => ['jk', 'jenis kelamin'], 'nama_ayah' => ['data ayah nama'], 'pekerjaan_ayah' => ['data ayah pekerjaan'],
+        'nama_ibu' => ['data ibu nama', 'nama ibu kandung'], 'pekerjaan_ibu' => ['data ibu pekerjaan'], 'nama_wali' => ['data wali nama'],
+        'telepon_wali' => ['hp', 'telepon'], 'kelas' => ['rombel saat ini', 'rombel'],
+    ];
+
+    /** Ekspor Dapodik diawali beberapa baris judul laporan sebelum judul kolom. */
+    private const MAKS_BARIS_JUDUL = 10;
+
     // shortcut: baris divalidasi satu per satu dalam satu request, pindahkan ke queue jika perlu lebih dari 1000 siswa per berkas.
     private const MAKS_BARIS = 1000;
 
@@ -73,7 +83,7 @@ class ImporSiswaController extends Controller
     {
         $request->validate(['berkas' => 'required|file|extensions:xlsx|max:5120']);
         $tahun = TahunAjaran::aktif();
-        $kelas = Kelas::where('tahun_ajaran_id', $tahun?->id)->pluck('id', 'nama')->mapWithKeys(fn ($id, $nama) => [Str::lower($nama) => $id]);
+        $kelas = Kelas::where('tahun_ajaran_id', $tahun?->id)->pluck('id', 'nama')->mapWithKeys(fn ($id, $nama) => [self::kunciKelas($nama) => $id]);
         $aturan = SiswaController::aturan();
         $siap = $galat = $terlihat = [];
 
@@ -89,9 +99,9 @@ class ImporSiswaController extends Controller
                 $terlihat[$kunci][$nilai] ??= $nomor;
             }
 
-            $kelasId = $baris['kelas'] === null ? null : $kelas[Str::lower($baris['kelas'])] ?? false;
+            $kelasId = $baris['kelas'] === null ? null : $kelas[self::kunciKelas($baris['kelas'])] ?? false;
             if ($kelasId === false) {
-                $pesan[] = "Kelas {$baris['kelas']} tidak ada di tahun ajaran aktif.";
+                $pesan[] = (Str::startsWith(Str::lower($baris['kelas']), 'kelas') ? $baris['kelas'] : "Kelas {$baris['kelas']}").' tidak ada di tahun ajaran aktif.';
             }
 
             array_push($galat, ...array_map(fn ($p) => "Baris {$nomor}: {$p}", $pesan));
@@ -129,7 +139,8 @@ class ImporSiswaController extends Controller
         $opsi = new OpsiBaca;
         $opsi->SHOULD_PRESERVE_EMPTY_ROWS = true; // supaya nomor baris sama dengan di Excel
         $reader = new Reader($opsi);
-        $posisi = null;
+        $posisi = $tertunda = $hilang = null;
+        $dilewati = 0;
         $hasil = [];
 
         try {
@@ -141,7 +152,19 @@ class ImporSiswaController extends Controller
                         continue;
                     }
                     if ($posisi === null) {
-                        $posisi = $this->posisiKolom($sel);
+                        // Judul dua baris (Dapodik): "Data Ayah" di atas "Nama", "Pekerjaan", dan seterusnya.
+                        $calon = $tertunda !== null && $this->subJudul($sel) ? [$this->gabungJudul($tertunda, $sel), $sel] : [$sel];
+                        foreach ($calon as $judul) {
+                            [$posisi, $kurang] = $this->posisiKolom($judul);
+                            if ($posisi) {
+                                continue 2;
+                            }
+                            $hilang = $hilang === null || count($kurang) < count($hilang) ? $kurang : $hilang;
+                        }
+                        $tertunda = $sel;
+                        if (++$dilewati === self::MAKS_BARIS_JUDUL) {
+                            break;
+                        }
 
                         continue;
                     }
@@ -158,20 +181,52 @@ class ImporSiswaController extends Controller
             $reader->close();
         }
 
+        if ($posisi === null) {
+            throw ValidationException::withMessages(['berkas' => 'Judul kolom tidak ditemukan: '.implode(', ', $hilang ?? self::KOLOM).'. Gunakan template atau ekspor Dapodik.']);
+        }
+
         return $hasil ?: throw ValidationException::withMessages(['berkas' => 'Berkas tidak berisi data siswa.']);
     }
 
-    /** @return array<string, ?int> Kolom dicari dari judulnya, jadi urutannya bebas. */
+    /** @return array{?array<string, ?int>, array<string>} Posisi tiap kolom (urutan bebas), atau null beserta judul wajib yang tidak ada. */
     private function posisiKolom(array $judul): array
     {
         $judul = array_map(fn ($j) => Str::lower((string) $j), $judul);
-        $posisi = array_map(fn ($nama) => ($i = array_search(Str::lower($nama), $judul, true)) === false ? null : $i, self::KOLOM);
+        $posisi = [];
+        foreach (self::KOLOM as $kunci => $label) {
+            $posisi[$kunci] = collect([Str::lower($label), ...self::ALIAS[$kunci] ?? []])
+                ->map(fn ($nama) => array_search($nama, $judul, true))->first(fn ($i) => $i !== false);
+        }
         $hilang = array_diff_key(array_intersect_key(self::KOLOM, array_filter($posisi, is_null(...))), array_flip(self::OPSIONAL));
-        if ($hilang) {
-            throw ValidationException::withMessages(['berkas' => 'Judul kolom tidak ditemukan: '.implode(', ', $hilang).'. Gunakan template.']);
+
+        return [$hilang ? null : $posisi, array_values($hilang)];
+    }
+
+    /** Baris kedua judul Dapodik berisi rincian data ayah, ibu, dan wali. */
+    private function subJudul(array $sel): bool
+    {
+        $isi = array_map(fn ($s) => Str::lower((string) $s), $sel);
+
+        return in_array('nama', $isi, true) && in_array('pekerjaan', $isi, true);
+    }
+
+    /** Sel gabungan hanya berisi di kolom pertamanya, jadi induk judul dibawa ke kanan sampai ada judul baru. */
+    private function gabungJudul(array $atas, array $bawah): array
+    {
+        $induk = null;
+        $hasil = [];
+        foreach (range(0, max(count($atas), count($bawah)) - 1) as $i) {
+            $induk = $atas[$i] ?? $induk;
+            $hasil[$i] = isset($bawah[$i]) ? "{$induk} {$bawah[$i]}" : $atas[$i] ?? null;
         }
 
-        return $posisi;
+        return $hasil;
+    }
+
+    /** "Kelas 1 A", "1 A", dan "1A" dianggap sama. */
+    private static function kunciKelas(string $nama): string
+    {
+        return preg_replace('/[^a-z0-9]/', '', str_replace('kelas', '', Str::lower($nama)));
     }
 
     private function teks(Cell $sel): ?string
@@ -206,8 +261,13 @@ class ImporSiswaController extends Controller
             default => $baris['jenis_kelamin'],
         };
 
-        $agama = collect(Siswa::AGAMA)->first(fn ($a) => Str::lower($a) === Str::lower((string) $baris['agama']));
-        $baris['agama'] = $agama ?? $baris['agama'];
+        // Termasuk ejaan Dapodik: Katholik, Konghucu, "Kepercayaan kpd Tuhan YME".
+        $agama = Str::lower((string) $baris['agama']);
+        $agama = ['katholik' => 'katolik', 'konghucu' => 'khonghucu', 'budha' => 'buddha'][$agama] ?? (str_starts_with($agama, 'kepercayaan') ? 'kepercayaan terhadap tuhan yme' : $agama);
+        $baris['agama'] = collect(Siswa::AGAMA)->first(fn ($a) => Str::lower($a) === $agama) ?? $baris['agama'];
+
+        // Dapodik sering tidak mengisi data wali; yang dihubungi sekolah biasanya ayah atau ibu.
+        $baris['nama_wali'] ??= $baris['nama_ayah'] ?? $baris['nama_ibu'];
 
         // Urutan Indonesia: hari/bulan/tahun.
         if (preg_match('#^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$#', (string) $baris['tanggal_lahir'], $t)) {

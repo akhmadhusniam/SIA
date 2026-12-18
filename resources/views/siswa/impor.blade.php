@@ -1,8 +1,11 @@
 <x-layout title="Impor Siswa dari Excel">
     <x-slot:aksi><a class="tombol lunak" href="{{ route('siswa.index') }}">Kembali</a></x-slot:aksi>
     <section class="kartu">
-        <h2>1. Isi template</h2>
+        <h2>1. Isi template, atau pakai ekspor Dapodik</h2>
         <p><a class="tombol lunak" href="{{ route('siswa.impor.template') }}">Unduh template</a></p>
+        <p class="redup">Berkas Daftar Peserta Didik yang diunduh dari Dapodik (.xlsx) bisa langsung diunggah tanpa diubah: NIPD dipakai sebagai NIS,
+            HP sebagai telepon wali, dan Rombel Saat Ini sebagai kelas. Jika data wali kosong, nama ayah (atau ibu) dipakai sebagai wali.
+            Siswa yang NIPD-nya kosong di Dapodik akan ditolak; lengkapi dulu di berkasnya.</p>
         <div class="gulir"><table>
             <thead><tr><th>Kolom</th><th>Wajib</th><th>Cara mengisi</th></tr></thead>
             <tbody>

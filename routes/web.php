@@ -15,6 +15,7 @@ use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KasController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KokurikulerController;
+use App\Http\Controllers\LaporanBosController;
 use App\Http\Controllers\LogKeuanganController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\NilaiController;
@@ -84,6 +85,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::resource('inventaris', InventarisController::class)->except('index', 'show');
         Route::post('pengeluaran', [PengeluaranController::class, 'store'])->name('pengeluaran.store');
         Route::put('pengeluaran/{pengeluaran}/batal', [PengeluaranController::class, 'batal'])->name('pengeluaran.batal');
+        Route::put('pengeluaran/{pengeluaran}/komponen', [PengeluaranController::class, 'komponen'])->name('pengeluaran.komponen');
         Route::post('kas', [KasController::class, 'store'])->name('kas.store');
         Route::post('kas/pindah', [PindahKasController::class, 'store']);
         Route::put('kas/pindah/{pindahKas}/batal', [PindahKasController::class, 'batal'])->name('kas.pindah.batal');
@@ -132,6 +134,7 @@ Route::middleware(['auth', 'auth.session', 'akun'])->group(function () {
         Route::get('inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
         Route::get('pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+        Route::get('laporan-bos', LaporanBosController::class)->name('laporan-bos.index');
         Route::get('log-keuangan', LogKeuanganController::class)->name('log-keuangan.index');
         Route::get('surat', [SuratController::class, 'index'])->name('surat.index');
         Route::get('surat/{surat}/cetak', [SuratController::class, 'cetak'])->name('surat.cetak');

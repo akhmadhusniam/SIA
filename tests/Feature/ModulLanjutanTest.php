@@ -8,6 +8,7 @@ use App\Models\Guru;
 use App\Models\Inventaris;
 use App\Models\Jadwal;
 use App\Models\Kelas;
+use App\Models\LogKeuangan;
 use App\Models\Mapel;
 use App\Models\Pembayaran;
 use App\Models\Pendaftar;
@@ -88,7 +89,7 @@ class ModulLanjutanTest extends TestCase
     public function test_halaman_baru_sesuai_peran(): void
     {
         $siswa = Siswa::factory()->for(User::factory()->state(['role' => Role::Siswa]))->create();
-        foreach (['absensi-guru.index', 'absensi-guru.rekap', 'ppdb.index', 'inventaris.index', 'pengeluaran.index', 'kas.index', 'kas.pindah'] as $rute) {
+        foreach (['absensi-guru.index', 'absensi-guru.rekap', 'ppdb.index', 'inventaris.index', 'pengeluaran.index', 'kas.index', 'kas.pindah', 'laporan-bos.index', 'log-keuangan.index'] as $rute) {
             $this->actingAs($this->admin)->get(route($rute))->assertOk();
             $this->actingAs($this->kepsek)->get(route($rute))->assertOk();
             $this->actingAs($this->guruA->user)->get(route($rute))->assertForbidden();
@@ -229,7 +230,7 @@ class ModulLanjutanTest extends TestCase
 
     public function test_pengeluaran_dibatalkan_tidak_ikut_total(): void
     {
-        $kirim = fn (int $jumlah) => $this->post(route('pengeluaran.store'), ['tanggal' => '2026-10-10', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => "Kertas {$jumlah}", 'jumlah' => $jumlah]);
+        $kirim = fn (int $jumlah) => $this->post(route('pengeluaran.store'), ['tanggal' => '2026-10-10', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'komponen_bos' => 'Administrasi kegiatan sekolah', 'metode' => 'tunai', 'uraian' => "Kertas {$jumlah}", 'jumlah' => $jumlah]);
         $this->actingAs($this->admin);
         Penerimaan::create(['tanggal' => '2026-10-01', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => 'Saldo awal', 'jumlah' => 120000, 'dicatat_oleh' => $this->admin->id]);
         $kirim(50000)->assertSessionHasNoErrors();
@@ -374,7 +375,7 @@ class ModulLanjutanTest extends TestCase
         $belanja('2026-10-01', 10)->assertSessionHasErrors('saldo'); // uangnya belum ada pada tanggal itu
         $belanja('2026-10-05', 101)->assertSessionHasErrors(['saldo' => 'Saldo tidak cukup: dana SPP/Komite di Kas tunai akan minus Rp 1 pada 5 Oktober 2026.']);
         $belanja('2026-10-05', 10, ['metode' => 'transfer'])->assertSessionHasErrors('saldo'); // tempat lain tidak ikut dihitung
-        $belanja('2026-10-05', 10, ['sumber_dana' => 'BOS'])->assertSessionHasErrors('saldo');
+        $belanja('2026-10-05', 10, ['sumber_dana' => 'BOS', 'komponen_bos' => 'Pembayaran honor'])->assertSessionHasErrors('saldo');
         $belanja('2026-10-05', 100)->assertSessionHasNoErrors(); // tepat habis
         $belanja('2026-10-03', 1)->assertSessionHasErrors('saldo'); // bertanggal mundur, saldo tanggal 5 ikut minus
         $this->assertSame(1, Pengeluaran::count());
@@ -393,7 +394,7 @@ class ModulLanjutanTest extends TestCase
         $pindah(['arah' => 'antar', 'ke_sumber_dana' => 'BOS', 'jumlah' => 50])->assertSessionHasNoErrors();
         $pindah(['arah' => 'tarik', 'jumlah' => 1])->assertSessionHasErrors('saldo');
         $batal('kas.pindah.batal', PindahKas::where('arah', 'setor')->sole())->assertSessionHasErrors('saldo');
-        $belanja('2026-10-11', 50, ['sumber_dana' => 'BOS', 'metode' => 'transfer'])->assertSessionHasNoErrors();
+        $belanja('2026-10-11', 50, ['sumber_dana' => 'BOS', 'komponen_bos' => 'Pembayaran honor', 'metode' => 'transfer'])->assertSessionHasNoErrors();
         $batal('kas.pindah.batal', PindahKas::where('arah', 'antar')->sole())->assertSessionHasErrors('saldo');
 
         // Dibatalkan dari yang terakhir, semuanya boleh.
@@ -438,5 +439,35 @@ class ModulLanjutanTest extends TestCase
         $this->assertSame([1200, 0, 1200], array_values(array_intersect_key(Kas::ringkasan('2026-11-01', '2026-11-30')['BOS'], array_flip(['awal', 'pindah', 'akhir']))));
         $this->get(route('kas.index', ['sumber' => 'SPP/Komite']))->assertViewHas('saldoAwal', 300);
         $this->get(route('kas.index'))->assertViewHas('saldoAwal', 1500)->assertDontSee('Pindah</th>', false);
+    }
+
+    public function test_laporan_bos_per_komponen(): void
+    {
+        $this->actingAs($this->admin);
+        foreach (['BOS' => 'transfer', 'SPP/Komite' => 'tunai'] as $sumber => $metode) {
+            Penerimaan::create(['tanggal' => '2026-10-01', 'sumber_dana' => $sumber, 'metode' => $metode, 'uraian' => 'Pencairan', 'jumlah' => 1000000, 'dicatat_oleh' => $this->admin->id]);
+        }
+        $belanja = fn (array $ubah) => $this->post(route('pengeluaran.store'), [...['tanggal' => '2026-10-10', 'kategori' => 'Honor', 'sumber_dana' => 'BOS', 'metode' => 'transfer', 'uraian' => 'Honor', 'jumlah' => 300000], ...$ubah]);
+        $belanja([])->assertSessionHasErrors('komponen_bos');
+        $belanja(['komponen_bos' => 'Bukan komponen'])->assertSessionHasErrors('komponen_bos');
+        $belanja(['komponen_bos' => 'Pembayaran honor'])->assertSessionHasNoErrors();
+        $belanja(['sumber_dana' => 'SPP/Komite', 'metode' => 'tunai', 'komponen_bos' => 'Pembayaran honor', 'jumlah' => 50000])->assertSessionHasNoErrors();
+        $this->assertNull(Pengeluaran::where('sumber_dana', 'SPP/Komite')->sole()->komponen_bos);
+        // Tercatat sebelum ada komponen.
+        $lama = Pengeluaran::create(['tanggal' => '2026-10-05', 'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'transfer', 'uraian' => 'Kertas', 'jumlah' => 200000, 'dicatat_oleh' => $this->admin->id]);
+
+        $this->get(route('laporan-bos.index'))->assertOk()->assertSee('Belum ada komponen')
+            ->assertViewHas('saldo', fn ($s) => $s['masuk'] === 1000000 && $s['keluar'] === 500000 && $s['akhir'] === 500000)
+            ->assertViewHas('perKomponen', fn ($k) => $k['Pembayaran honor']['jumlah'] === 300000 && $k['']['jumlah'] === 200000 && $k['Asesmen dan evaluasi pembelajaran']['n'] === 0)
+            ->assertViewHas('tanpaKomponen', fn ($t) => $t->modelKeys() === [$lama->id]);
+
+        $this->put(route('pengeluaran.komponen', $lama), ['komponen_bos' => 'Salah'])->assertSessionHasErrors('komponen_bos');
+        $this->put(route('pengeluaran.komponen', $lama), ['komponen_bos' => 'Administrasi kegiatan sekolah'])->assertSessionHas('sukses');
+        $this->put(route('pengeluaran.komponen', Pengeluaran::where('sumber_dana', 'SPP/Komite')->sole()), ['komponen_bos' => 'Pembayaran honor'])->assertNotFound();
+        $this->assertSame('Kertas (05/10/2026): belum ada menjadi Administrasi kegiatan sekolah', LogKeuangan::sole()->uraian);
+        $this->get(route('laporan-bos.index'))->assertViewHas('perKomponen', fn ($k) => ! $k->has('') && $k['Administrasi kegiatan sekolah']['jumlah'] === 200000);
+        $this->get(route('laporan-bos.index', ['dari' => '2026-10-06']))->assertViewHas('saldo', fn ($s) => $s['awal'] === 800000 && $s['keluar'] === 300000);
+        $this->get(route('laporan-bos.index', ['ekspor' => 1]))->assertOk()->assertDownload();
+        $this->actingAs($this->kepsek)->put(route('pengeluaran.komponen', $lama), ['komponen_bos' => 'Pembayaran honor'])->assertForbidden();
     }
 }

@@ -141,10 +141,15 @@ penerimaan atau pengeluaran. Pindah antar-rekening juga memindahkan saldo ke sum
 
 Rekening mengikuti sumber dana: BOS di Rekening BOS, SPP/Komite dan Lainnya di Rekening Komite. Aturannya di `app/Support/Kas.php`.
 
-## Log aktivitas keuangan
+## Laporan BOS dan log aktivitas
+
+Pengeluaran dana BOS wajib diberi komponen penggunaan BOS (daftarnya di `Pengeluaran::KOMPONEN_BOS`). Keuangan > Laporan BOS menampilkan saldo awal,
+penerimaan, penggunaan, dan saldo akhir dana BOS, penggunaan per komponen beserta persentasenya, dan penerimaan BOS, untuk rentang tanggal
+yang dipilih (bawaannya 1 Januari sampai hari ini). Bisa dicetak dan diekspor ke Excel. Pengeluaran BOS yang tercatat sebelum ada komponen
+tampil di laporan ini untuk dipilihkan komponennya; yang berkategori Honor, Listrik/air/internet, dan Pemeliharaan sudah terisi otomatis.
 
 Keuangan > Log Aktivitas menampilkan per bulan siapa yang mencatat dan membatalkan pembayaran, pengeluaran, penerimaan, dan perpindahan uang,
-serta yang membuat, mengubah nominal atau jatuh tempo, dan menghapus tagihan. Bisa dibuka admin dan kepala sekolah,
+serta yang membuat, mengubah nominal atau jatuh tempo, dan menghapus tagihan, juga perubahan komponen BOS. Bisa dibuka admin dan kepala sekolah,
 diekspor ke Excel, dan tidak bisa diubah dari aplikasi. Waktu di log adalah saat dikerjakan; tanggal transaksinya tercantum di uraian.
 Perubahan tagihan baru tercatat sejak fitur ini dipasang.
 

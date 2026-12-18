@@ -136,14 +136,15 @@ class ModulDemoSeeder extends Seeder
                 [$mundur, 8, 'Kegiatan siswa', 'SPP/Komite', 'tunai', 'Konsumsi latihan pramuka', null, 400000],
             );
         }
+        $komponen = ['Buku dan alat belajar' => 'Pengembangan perpustakaan', 'Honor' => 'Pembayaran honor', 'Listrik, air, internet' => 'Langganan daya dan jasa', 'ATK' => 'Administrasi kegiatan sekolah'];
         foreach ($pengeluaran as [$mundur, $hari, $kategori, $sumber, $metode, $uraian, $penerima, $jumlah]) {
             $catat(Pengeluaran::class, $mundur, $hari, [
-                'kategori' => $kategori, 'sumber_dana' => $sumber, 'metode' => $metode, 'uraian' => $uraian, 'penerima' => $penerima, 'jumlah' => $jumlah,
+                'kategori' => $kategori, 'komponen_bos' => $sumber === 'BOS' ? $komponen[$kategori] : null, 'sumber_dana' => $sumber, 'metode' => $metode, 'uraian' => $uraian, 'penerima' => $penerima, 'jumlah' => $jumlah,
             ]);
         }
         // Contoh catatan yang dibatalkan.
         $catat(Pengeluaran::class, 1, 5, [
-            'kategori' => 'ATK', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => 'Kertas, tinta, dan spidol', 'penerima' => 'Toko ATK', 'jumlah' => 350000,
+            'kategori' => 'ATK', 'komponen_bos' => 'Administrasi kegiatan sekolah', 'sumber_dana' => 'BOS', 'metode' => 'tunai', 'uraian' => 'Kertas, tinta, dan spidol', 'penerima' => 'Toko ATK', 'jumlah' => 350000,
             'dibatalkan_at' => now(), 'dibatalkan_oleh' => $admin->id, 'alasan_batal' => 'Tercatat dua kali',
         ]);
 

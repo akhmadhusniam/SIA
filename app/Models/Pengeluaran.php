@@ -11,10 +11,17 @@ class Pengeluaran extends Model
 
     public const SUMBER_DANA = ['BOS', 'SPP/Komite', 'Lainnya'];
 
+    /** Komponen penggunaan dana BOSP reguler untuk SD menurut juknis; dua komponen khusus SMK tidak dipakai. */
+    public const KOMPONEN_BOS = [
+        'Penerimaan peserta didik baru', 'Pengembangan perpustakaan', 'Kegiatan pembelajaran dan ekstrakurikuler',
+        'Asesmen dan evaluasi pembelajaran', 'Administrasi kegiatan sekolah', 'Pengembangan profesi guru dan tenaga kependidikan',
+        'Langganan daya dan jasa', 'Pemeliharaan sarana dan prasarana', 'Penyediaan alat multimedia pembelajaran', 'Pembayaran honor',
+    ];
+
     protected $table = 'pengeluaran';
 
     protected $fillable = [
-        'tanggal', 'kategori', 'sumber_dana', 'metode', 'uraian', 'penerima', 'jumlah', 'dicatat_oleh', 'dibatalkan_at', 'dibatalkan_oleh', 'alasan_batal',
+        'tanggal', 'kategori', 'komponen_bos', 'sumber_dana', 'metode', 'uraian', 'penerima', 'jumlah', 'dicatat_oleh', 'dibatalkan_at', 'dibatalkan_oleh', 'alasan_batal',
     ];
 
     protected function casts(): array
